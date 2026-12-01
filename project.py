@@ -109,6 +109,94 @@ def excluded_pairs(info: dict, listed=None) -> set[str]:
     return exclude
 
 
+# ------------------------------------------------------------------ gene-pair polarity
+# A gene pair is named <gene_a>_<gene_b>_<strands>, e.g. RBCL_ACCD_++, with gene_a before gene_b
+# in the genome. The strands give the orientation of the two flanking genes:
+#   ++ / --  tandem      (-> ->)  one gene's 3' end and the next gene's 5' end
+#   +-       convergent  (-> <-)  both 3' ends
+#   -+       divergent   (<- ->)  both 5' ends
+POLARITY = {"++": "tandem", "--": "tandem", "+-": "convergent", "-+": "divergent"}
+POLARITY2 = {"tandem": "same", "convergent": "opposite", "divergent": "opposite"}
+
+
+def split_gene_pair(gp: str) -> tuple[str, str, str]:
+    """'TL1|2_TF_++' -> ('TL1|2', 'TF', '++'). Gene names may contain anything but '_'."""
+    genes, strands = gp.rsplit("_", 1)
+    gene_a, gene_b = genes.split("_", 1)
+    if strands not in POLARITY:
+        raise ValueError(f"{gp}: strands {strands!r} are not one of {sorted(POLARITY)}")
+    return gene_a, gene_b, strands
+
+
+def reverse_gene_pair(gp: str) -> str:
+    """The same IGR named from the other strand: A_B_xy -> B_A_(not y)(not x).
+    RBCL_ACCD_++ -> ACCD_RBCL_--, TN_TR_+- -> TR_TN_+-, YCF1_TN_-+ -> TN_YCF1_-+."""
+    gene_a, gene_b, (x, y) = split_gene_pair(gp)
+    flip = {"+": "-", "-": "+"}
+    return f"{gene_b}_{gene_a}_{flip[y]}{flip[x]}"
+
+
+def add_polarity(df, col: str = "gene_pair"):
+    """Add gene_a, gene_b, strands, polarity, polarity2, reverse_listed and reverse_of to a
+    polars DataFrame with one row per gene pair, and keep one row per IGR.
+
+    A gene pair whose reverse (reverse_gene_pair) is also listed is one IGR seen twice: the two
+    copies of an inverted repeat (IR), or the same IGR read from the other strand. Both names have
+    the same polarity class, so the first one listed is kept, flagged reverse_listed, and
+    reverse_of names the dropped one. Genomes without an IR (most mitochondria) simply have no
+    such pairs.
+    """
+    import polars as pl
+
+    # gene pairs with an unknown strand ('?') have no polarity class
+    unknown = [str(gp) for gp in df[col] if str(gp).rsplit("_", 1)[-1] not in POLARITY]
+    if unknown:
+        log(f"  note: {len(unknown)} gene pairs with an unknown strand left out: {unknown}")
+        df = df.filter(~pl.col(col).cast(pl.String).is_in(unknown))
+    names = [str(gp) for gp in df[col]]
+    listed = set(names)
+    parts = [split_gene_pair(gp) for gp in names]
+    reverse = [reverse_gene_pair(gp) for gp in names]
+    keep, reverse_of, seen = [], [], set()
+    for gp, rev in zip(names, reverse):
+        dup = rev in listed and rev != gp
+        keep.append(not (dup and rev in seen))
+        reverse_of.append(rev if dup else None)
+        seen.add(gp)
+    polarity = [POLARITY[s] for _, _, s in parts]
+    return df.with_columns(
+        pl.Series("gene_a", [a for a, _, _ in parts]),
+        pl.Series("gene_b", [b for _, b, _ in parts]),
+        pl.Series("strands", [s for _, _, s in parts]),
+        pl.Series("polarity", polarity),
+        pl.Series("polarity2", [POLARITY2[c] for c in polarity]),
+        pl.Series("reverse_listed", [r is not None for r in reverse_of]),
+        pl.Series("reverse_of", reverse_of, dtype=pl.String),
+    ).filter(pl.Series(keep))
+
+
+def apply_gene_synonyms(atlas, col: str = "gene_pair"):
+    """Rename old gene names inside gene-pair names, using `gene_synonyms:` in config.yaml
+    (old name -> current name, e.g. PSBG: NDHK). NDHJ_PSBG_-- becomes NDHJ_NDHK_--, so an IGR
+    annotated under two names in different genomes is counted as one gene pair.
+    Returns (atlas with renamed gene pairs, number of rows renamed)."""
+    import polars as pl
+
+    syn = {str(k).upper(): str(v).upper() for k, v in (CONFIG.get("gene_synonyms") or {}).items()}
+    if not syn:
+        return atlas, 0
+
+    def rename(gp: str) -> str:
+        # no strand check here: the atlas also has unknown strands ('?', e.g. trans-spliced rps12)
+        genes, strands = gp.rsplit("_", 1)
+        gene_a, gene_b = genes.split("_", 1)
+        return f"{syn.get(gene_a, gene_a)}_{syn.get(gene_b, gene_b)}_{strands}"
+
+    old = atlas[col].cast(pl.String)
+    new = pl.Series(col, [rename(gp) for gp in old])
+    return atlas.with_columns(new), int((new != old).sum())
+
+
 def log(msg: str) -> None:
     """Print a timestamped message."""
     print(f"[{datetime.now():%Y-%m-%d %H:%M:%S}] {msg}")

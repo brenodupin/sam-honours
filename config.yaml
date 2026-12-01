@@ -5,7 +5,8 @@
 source_path: /data/shared/organelle-igr   # absolute path to the source data folder (contains subfolders for each group)
 
 tools:
-  prank: ~/tools/prank-msa/src/prank
+  #prank: ~/tools/prank-msa/src/prank
+  prank: /opt/prank/bin/prank
   clustalo: clustalo
   mafft: mafft
   iqtree: iqtree3
@@ -14,8 +15,19 @@ workers: 32
 
 # Subgroups get_all() returns; each needs a <subgroup>.yaml in its folder
 groups:
-  plants_plt: [solanaceae, poaceae]
+  plants_plt: [solanaceae, poaceae, brassicaceae]
+  #plants_plt: [brassicaceae]   # all: [solanaceae, poaceae, brassicaceae]
   #plants_mit: [solanaceae]
+
+# Old gene names -> current names, applied to gene-pair names from the atlas in 02_gene_pairs
+# (the atlas names some genes by older synonyms in some genomes, splitting one IGR in two)
+gene_synonyms:
+  PSBG: NDHK
+  LHBA: PSBZ
+  YCF9: PSBZ
+  YCF10: CEMA
+  YCF5: CCSA
+  YCF6: PETN
 
 # Default settings; a subgroup's YAML overrides any of them (same key at its top level)
 defaults:
@@ -33,3 +45,4 @@ runs:
   guide_trees: v2_refined
   clustalo: clustalo_v2
   prank: prank_v2
+  igr_rates: rates_v1   # notebooks/05_igr_rates -> alignments/<prank run>/rates/<name>/
