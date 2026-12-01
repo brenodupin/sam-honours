@@ -9,6 +9,10 @@ __pycache__/
 .ipynb_checkpoints/
 scripts/
 
+# remove .py files but not project.py
+**/*.py
+!project.py
+
 # --- copied from the source atlas (re-created by 01_get_data)
 *.gdict
 *_lineage.tsv
