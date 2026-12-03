@@ -487,6 +487,21 @@ def update_run_json(run_json: Path, **fields) -> dict:
     return info
 
 
+def iqtree_finished(prefix: Path | str) -> bool:
+    """True if the IQ-TREE run with this --prefix finished: its .treefile is a complete tree
+    and its .iqtree report has the final log-likelihood. IQ-TREE writes both at the very end,
+    so a run killed in between leaves one without the other, and the gene pair is refitted.
+    """
+    treefile, report = Path(f"{prefix}.treefile"), Path(f"{prefix}.iqtree")
+    try:
+        return (
+            treefile.read_text().strip().endswith(";")
+            and "Log-likelihood of the tree:" in report.read_text()
+        )
+    except OSError:  # either file missing or unreadable
+        return False
+
+
 def check_run_settings(run_json: Path, settings: dict, overwrite: bool) -> None:
     """Stop if a run folder already exists with different settings (unless overwrite)."""
     if not run_json.exists():

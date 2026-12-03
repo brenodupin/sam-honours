@@ -20,6 +20,7 @@ from project import (
     end_run_log,
     excluded_pairs,
     get_all,
+    iqtree_finished,
     log,
     params,
     start_run_log,
@@ -71,10 +72,12 @@ def alignment_stats(records: list) -> dict:
 
 
 def fit_scale(gp, aln: Path, tree_file: Path, out_dir: Path) -> dict:
-    """Fit one scaling factor for the fixed tree (topology and relative branch lengths kept)."""
+    """Fit one scaling factor for the fixed tree (topology and relative branch lengths kept).
+    A fit counts as done only if IQ-TREE finished it (iqtree_finished): one killed halfway is
+    refitted."""
     prefix = out_dir / f"gp_{gp}"
     treefile = Path(f"{prefix}.treefile")
-    if not treefile.exists() or OVERWRITE:
+    if OVERWRITE or not iqtree_finished(prefix):
         cmd = [
             IQTREE,
             "-s",
@@ -95,13 +98,16 @@ def fit_scale(gp, aln: Path, tree_file: Path, out_dir: Path) -> dict:
             "-redo",
         ]
         res = subprocess.run(cmd, capture_output=True, text=True)
-        if res.returncode != 0 or not treefile.exists():
+        if res.returncode != 0 or not iqtree_finished(prefix):
             Path(f"{prefix}.error.log").write_text(res.stdout + res.stderr)
             return {
                 "gene_pair": gp,
                 "status": f"iqtree_error (exit {res.returncode})",
                 "scale": None,
             }
+    Path(f"{prefix}.error.log").unlink(
+        missing_ok=True
+    )  # from an earlier failed attempt
     scale = tree_length(treefile.read_text()) / tree_length(tree_file.read_text())
     return {"gene_pair": gp, "status": "ok", "scale": scale}
 

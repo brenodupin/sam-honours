@@ -21,6 +21,7 @@ from project import (
     end_run_log,
     excluded_pairs,
     get_all,
+    iqtree_finished,
     log,
     params,
     start_run_log,
@@ -114,19 +115,24 @@ def read_lnl(iqtree_report: Path) -> float | None:
 
 
 def fit_rate(gp: str, aln: Path, tree_file: Path, out_dir: Path) -> dict:
-    """Fit one factor for the fixed guide tree; reuse an earlier fit unless OVERWRITE."""
+    """Fit one factor for the fixed guide tree; reuse an earlier fit unless OVERWRITE.
+    A fit counts as done only if IQ-TREE finished it (iqtree_finished): one killed halfway is
+    refitted."""
     prefix = out_dir / "iqtree" / f"gp_{gp}"
     treefile = Path(f"{prefix}.treefile")
-    if not treefile.exists() or OVERWRITE:
+    if OVERWRITE or not iqtree_finished(prefix):
         cmd = [
             IQTREE, "-s", str(aln), "-te", str(tree_file), "-blscale",
             "-m", MODEL, "-keep-ident", "-T", "1", "--seed", str(SEED),
             "--prefix", str(prefix), "--quiet", "-redo",
         ]  # fmt: skip
         res = subprocess.run(cmd, capture_output=True, text=True)
-        if res.returncode != 0 or not treefile.exists():
+        if res.returncode != 0 or not iqtree_finished(prefix):
             Path(f"{prefix}.error.log").write_text(res.stdout + res.stderr)
             return {"gene_pair": gp, "status": f"iqtree_error (exit {res.returncode})"}
+    Path(f"{prefix}.error.log").unlink(
+        missing_ok=True
+    )  # from an earlier failed attempt
     fitted, guide = tree_length(treefile.read_text()), tree_length(
         tree_file.read_text()
     )
