@@ -32,7 +32,7 @@ notebooks/01_get_data → notebooks/02_gene_pairs
 
 ## Setup
 
-**Python** ≥ 3.10 with `polars`, `numpy`, `biopython`, `ete4`, `pyyaml`, `python-dotenv` and `gdt`.
+**Python** ≥ 3.10 with `polars`, `numpy`, `biopython`, `ete4`, `pyyaml`, `python-dotenv`, `gdt` and `jupytext`.
 
 **Tools** (paths or commands set in `config.yaml` → `tools:`):
 [PRANK](https://github.com/ariloytynoja/prank-msa),
@@ -54,6 +54,29 @@ ENTREZ_API_KEY=...        # optional, raises the request limit
   <group>.tsv  <group>_summary_atlas.tsv  <group>.gdict  tree.nwk
   <AN>/<AN>.fasta  <AN>/<AN>.gff3  <AN>/<AN>_intergenic.fasta
 ```
+
+## Notebooks and scripts (jupytext)
+
+The notebooks in `notebooks/` and `guide_trees/` are stored in git as plain Python scripts in
+[jupytext](https://jupytext.readthedocs.io) "percent" format (e.g. `05_igr_rates.py`; cells start
+with `# %%`). The `.ipynb` files are not tracked: they are local copies, paired with the scripts
+by `jupytext.toml`, so diffs and merges only show code.
+
+```bash
+pip install jupytext
+jupytext --sync notebooks/*.py guide_trees/*.py   # after cloning or pulling: (re)create the .ipynb
+```
+
+- **Interactive:** open the `.ipynb`. In JupyterLab / Notebook, saving updates both files. In
+  VS Code, install the "Jupytext Sync" extension (on the remote host if you use Remote SSH) so
+  saving updates both files; without it, run `jupytext --sync <notebook>.ipynb` before committing.
+- **Unattended:** run the script from its folder (paths are relative to it):
+  ```bash
+  nohup python -u notebooks/05_igr_rates.py > logs/05_igr_rates.log 2>&1 &
+  ```
+  Shell lines (`!grep ...`) are comments in the script, so they are skipped.
+- Commit the `.py` files. Outputs (tables, plots) stay in your local `.ipynb`; results that
+  matter are written to the run folders.
 
 ## Configuration
 
@@ -128,8 +151,9 @@ side by side (e.g. PRANK with different flags) and to trace any output back to i
 ```
 config.yaml             project settings
 project.py              helpers used by every notebook
-notebooks/              main pipeline
-guide_trees/            notebooks for the species tree and guide trees
+jupytext.toml           pairs every notebook with a .py script (the tracked copy)
+notebooks/              main pipeline (.py tracked, .ipynb local)
+guide_trees/            species tree and guide trees (.py tracked, .ipynb local)
 <group>/
   <group>.tsv, <group>_summary_atlas.tsv, tree.nwk     copied from the atlas
   <subgroup>/
