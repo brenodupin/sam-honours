@@ -74,7 +74,7 @@ jupytext --sync notebooks/*.py guide_trees/*.py   # after cloning or pulling: (r
   flags for the run-control settings (`--help` lists them and their defaults):
   ```bash
   mkdir -p logs
-  nohup python -u notebooks/05_igr_rates.py --groups plants_plt/poaceae --workers 16 \
+  nohup python -u notebooks/05_igr_rates.py --group plants_plt/poaceae --workers 16 \
       > logs/05_igr_rates_poaceae.log 2>&1 &
   ```
   Shell lines (`!grep ...`) are comments in the script, so they are skipped.
@@ -92,12 +92,12 @@ ALL = get_all(P.groups)
 ```
 
 ```bash
-python notebooks/05_igr_rates.py --groups plants_plt/poaceae plants_plt/solanaceae --overwrite
-python notebooks/05_igr_rates.py --groups plants_plt --workers 8   # every listed plants_plt subgroup
+python notebooks/05_igr_rates.py --group plants_plt/poaceae plants_plt/solanaceae --overwrite
+python notebooks/05_igr_rates.py --group plants_plt --workers 8   # every listed plants_plt subgroup
 python notebooks/05_igr_rates.py --help
 ```
 
-`--groups` takes `all`, a group from `config.yaml`, or single subgroups as `group/subgroup`.
+`--group` takes `all`, a group from `config.yaml`, or single subgroups as `group/subgroup`.
 Settings that change the results (models, thresholds, seeds) stay as constants in the notebook
 and are recorded in `run.json`.
 - Commit the `.py` files. Outputs (tables, plots) stay in your local `.ipynb`; results that
@@ -167,6 +167,23 @@ side by side (e.g. PRANK with different flags) and to trace any output back to i
 - Each step **refuses to start** unless the run it depends on has `status: complete`.
 - `notebooks/03_prank` refuses guide trees whose scale was never fitted, unless `ALLOW_UNSCALED = True`.
 
+### Pipeline status
+
+`status.py` reads every `run.json` (nothing is changed) and prints where each subgroup is:
+
+```bash
+python status.py                              # every subgroup in config.yaml
+python status.py --group plants_plt/poaceae  # some (same names as the steps' --group)
+python status.py --long                       # one line per step, with run names and errors
+python status.py --all                        # also run folders other than the configured ones
+```
+
+Each cell is the run the subgroup is configured to use, as `<status> <MM-DD>`: `ok`,
+`err` (complete with errors), `part` (first half done), `FAIL`, `int` (interrupted), `run`
+(running, or died without a trace), `-` (not run). Failures and errors are listed under the
+tables. `ok*` means there is no `run.json` (output made before run records existed), so the
+date is the output file's.
+
 ### Logs and launch records
 
 While a step works on a subgroup, `log()` also appends to a `run.log` in that step's output
@@ -198,6 +215,7 @@ folder (next to its `run.json`; `01_get_data` uses `source/`, `02_gene_pairs` us
 ```
 config.yaml             project settings
 project.py              helpers used by every notebook
+status.py               where each subgroup is in the pipeline (reads the run.json files)
 jupytext.toml           pairs every notebook with a .py script (the tracked copy)
 notebooks/              main pipeline (.py tracked, .ipynb local)
 guide_trees/            species tree and guide trees (.py tracked, .ipynb local)
