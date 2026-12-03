@@ -2,6 +2,7 @@
 import json
 import sys
 from datetime import datetime
+from pathlib import Path
 
 import matplotlib
 import matplotlib.pyplot as plt
@@ -9,8 +10,19 @@ import numpy as np
 import polars as pl
 from scipy import stats
 
-sys.path.insert(0, "..")
-from project import POLARITY, add_polarity, excluded_pairs, get_all, get_info, log, reverse_gene_pair, update_run_json
+# project.py is in the repo root, one level up from this file (or from the notebook's folder)
+_here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
+sys.path.insert(0, str(_here.parent))
+from project import (
+    POLARITY,
+    add_polarity,
+    excluded_pairs,
+    get_all,
+    get_info,
+    log,
+    reverse_gene_pair,
+    update_run_json,
+)
 
 # %%
 ALL = get_all()
@@ -30,24 +42,44 @@ RATE_METRICS = {
     "p_distance": ("p-distance (1 - mean pid, unique haplotypes)", "logit"),
     "var_rate": ("variable sites / core column", "logit"),
     "indel_rate": ("indel events / core column", "log"),
-    "rate_vs_cds": ("IGR rate / CDS rate (05, tree-based)", "log"),  # only if 05 has run
+    "rate_vs_cds": (
+        "IGR rate / CDS rate (05, tree-based)",
+        "log",
+    ),  # only if 05 has run
 }
 LENGTH_METRICS = {
     "len_iqr_rel": ("length spread: IQR / median (02)", "log+c"),
-    "length_rate": ("length rate: BM rate of ln(length) on the tree (05)", "log+c"),  # only if 05 has run
+    "length_rate": (
+        "length rate: BM rate of ln(length) on the tree (05)",
+        "log+c",
+    ),  # only if 05 has run
 }
 METRICS = RATE_METRICS | LENGTH_METRICS
-OFFSET = {"len_iqr_rel": 0.01, "length_rate": 0.01}  # c in log(x + c); many IGRs have identical lengths
-LOG_Y = {"rate_vs_cds"}  # metrics plotted on a log axis (those in OFFSET get a symlog axis)
+OFFSET = {
+    "len_iqr_rel": 0.01,
+    "length_rate": 0.01,
+}  # c in log(x + c); many IGRs have identical lengths
+LOG_Y = {
+    "rate_vs_cds"
+}  # metrics plotted on a log axis (those in OFFSET get a symlog axis)
 
-COVARIATES = ["reverse_listed", "log_len", "genome_frac"]  # any that do not vary are dropped
-SENSITIVITY_MIN_GENOME_FRAC = 0.9  # models refitted on gene pairs present in >= 90% of genomes
+COVARIATES = [
+    "reverse_listed",
+    "log_len",
+    "genome_frac",
+]  # any that do not vary are dropped
+SENSITIVITY_MIN_GENOME_FRAC = (
+    0.9  # models refitted on gene pairs present in >= 90% of genomes
+)
 MIN_CLASS_N = 5  # a polarity class with fewer IGRs is left out of the tests
 TAIL_Q = 0.75  # fast tail: IGRs above this quantile of a metric (top 25%)
 
 CLASSES = ["tandem", "convergent", "divergent"]
 CLASS_COLOR = {"tandem": "#2a78d6", "convergent": "#eb6834", "divergent": "#1baf7a"}
-REGION_STYLE = {False: ("single copy", "#2a78d6", "o"), True: ("listed both ways (IR)", "#eb6834", "^")}
+REGION_STYLE = {
+    False: ("single copy", "#2a78d6", "o"),
+    True: ("listed both ways (IR)", "#eb6834", "^"),
+}
 
 matplotlib.rcParams.update({
     "font.size": 10, "axes.spines.top": False, "axes.spines.right": False,
@@ -60,22 +92,43 @@ def load_table(info: dict) -> tuple[pl.DataFrame, dict]:
     """04 metrics (+ 05 rates if complete) -> one row per IGR with polarity and all metrics."""
     p, runs = info["paths"], info["runs"]
     aln_dir = p["alignments"] / runs[RUN_KEY]
-    metrics = pl.read_csv(aln_dir / "metrics_by_pair.tsv", separator="\t", infer_schema_length=None)
-    sources = {"metrics": str((aln_dir / "metrics_by_pair.tsv").relative_to(p["dir"])), "rates": None}
+    metrics = pl.read_csv(
+        aln_dir / "metrics_by_pair.tsv", separator="\t", infer_schema_length=None
+    )
+    sources = {
+        "metrics": str((aln_dir / "metrics_by_pair.tsv").relative_to(p["dir"])),
+        "rates": None,
+    }
 
     rates_run = runs.get("igr_rates")
     rates_dir = aln_dir / "rates" / rates_run if rates_run else None
     if rates_dir is not None and (rates_dir / "run.json").exists():
         r_info = json.loads((rates_dir / "run.json").read_text())
         if str(r_info.get("status", "")).startswith("complete"):
-            rates = pl.read_csv(rates_dir / "rates_by_pair.tsv", separator="\t", infer_schema_length=None)
-            cols = [pl.when(pl.col("reliable")).then(pl.col("rate_vs_cds")).alias("rate_vs_cds")]
-            if "length_rate" in rates.columns:  # 05 versions before the length fit have no length_rate
+            rates = pl.read_csv(
+                rates_dir / "rates_by_pair.tsv",
+                separator="\t",
+                infer_schema_length=None,
+            )
+            cols = [
+                pl.when(pl.col("reliable"))
+                .then(pl.col("rate_vs_cds"))
+                .alias("rate_vs_cds")
+            ]
+            if (
+                "length_rate" in rates.columns
+            ):  # 05 versions before the length fit have no length_rate
                 cols.append(pl.col("length_rate"))
-            metrics = metrics.join(rates.select("gene_pair", *cols), on="gene_pair", how="left")
-            sources["rates"] = str((rates_dir / "rates_by_pair.tsv").relative_to(p["dir"]))
+            metrics = metrics.join(
+                rates.select("gene_pair", *cols), on="gene_pair", how="left"
+            )
+            sources["rates"] = str(
+                (rates_dir / "rates_by_pair.tsv").relative_to(p["dir"])
+            )
         else:
-            log(f"  05 rates run {rates_run} is {r_info.get('status')!r}; using 04 metrics only")
+            log(
+                f"  05 rates run {rates_run} is {r_info.get('status')!r}; using 04 metrics only"
+            )
 
     # --- exclude_pairs from <subgroup>.yaml, in either orientation (A_B_xy or its reverse)
     exclude = excluded_pairs(info)
@@ -89,9 +142,15 @@ def load_table(info: dict) -> tuple[pl.DataFrame, dict]:
     if dropped:
         log(f"  excluded (exclude_pairs in {info['paths']['yaml'].name}): {dropped}")
         metrics = metrics.filter(~pl.col("gene_pair").cast(pl.String).is_in(dropped))
-    unknown = sorted(exclude - set(dropped) - {reverse_gene_pair(gp) for gp in dropped if gp.rsplit("_", 1)[-1] in POLARITY})
+    unknown = sorted(
+        exclude
+        - set(dropped)
+        - {reverse_gene_pair(gp) for gp in dropped if gp.rsplit("_", 1)[-1] in POLARITY}
+    )
     if unknown:
-        log(f"  note: exclude_pairs has gene pairs not in this run's metrics: {unknown}")
+        log(
+            f"  note: exclude_pairs has gene pairs not in this run's metrics: {unknown}"
+        )
     sources["excluded"] = dropped
 
     # same gene on both sides (e.g. CLPP_CLPP_--) is usually an intron between annotated gene
@@ -102,13 +161,17 @@ def load_table(info: dict) -> tuple[pl.DataFrame, dict]:
 
     same = [gp for gp in metrics["gene_pair"].cast(pl.String) if same_gene(gp)]
     if same:
-        log(f"  WARNING: same gene on both sides (probably an intron, not an IGR), not excluded: {same}")
+        log(
+            f"  WARNING: same gene on both sides (probably an intron, not an IGR), not excluded: {same}"
+        )
 
     df = add_polarity(metrics).with_columns(
         (1 - pl.col("mean_pid_uniq")).alias("p_distance"),
         (pl.col("var_sites") / pl.col("core_len")).alias("var_rate"),
         (pl.col("indel_events") / pl.col("core_len")).alias("indel_rate"),
-        ((pl.col("q3_len") - pl.col("q1_len")) / pl.col("median_len")).alias("len_iqr_rel"),
+        ((pl.col("q3_len") - pl.col("q1_len")) / pl.col("median_len")).alias(
+            "len_iqr_rel"
+        ),
         pl.col("median_len").log10().alias("log_len"),
     )
     return df, sources
@@ -132,7 +195,9 @@ def transform(df: pl.DataFrame, m: str) -> np.ndarray:
 def usable(df: pl.DataFrame, m: str) -> pl.DataFrame:
     """Rows where metric m can be transformed."""
     d = df.filter(pl.col(m).is_not_null() & pl.col(m).is_finite())
-    return d.filter(pl.col(m) > 0) if METRICS[m][1] == "log" and m != "indel_rate" else d
+    return (
+        d.filter(pl.col(m) > 0) if METRICS[m][1] == "log" and m != "indel_rate" else d
+    )
 
 
 # %%
@@ -160,13 +225,18 @@ def wald(beta: np.ndarray, V: np.ndarray, idx: list[int]) -> float:
 def fit_one(df: pl.DataFrame, m: str, covs: list[str], interaction: bool):
     """transform(metric) ~ polarity (vs tandem) + covariates [+ polarity x log_len].
     log_len is centred, so with the interaction the polarity terms are the class effects at the
-    mean length, and the interaction terms say how that effect changes per 10-fold longer IGR."""
+    mean length, and the interaction terms say how that effect changes per 10-fold longer IGR.
+    """
     d = usable(df, m)
     y = transform(d, m)
     log_len_c = d["log_len"].to_numpy() - d["log_len"].mean()
     conv = (d["polarity"] == "convergent").to_numpy().astype(float)
     div = (d["polarity"] == "divergent").to_numpy().astype(float)
-    cols, names = [np.ones(d.height), conv, div], ["intercept", "polarity: convergent", "polarity: divergent"]
+    cols, names = [np.ones(d.height), conv, div], [
+        "intercept",
+        "polarity: convergent",
+        "polarity: divergent",
+    ]
     for c in covs:
         cols.append(log_len_c if c == "log_len" else d[c].cast(pl.Float64).to_numpy())
         names.append(c)
@@ -199,7 +269,9 @@ def fit_models(df: pl.DataFrame, metrics: list[str], label: str):
             ))  # fmt: skip
             if not inter:
                 resids[m] = d.select("polarity", "resid")
-    out = pl.concat(rows).select("subset", "model", "metric", "scale", "n", "r2", "term", "coef", "se", "p")
+    out = pl.concat(rows).select(
+        "subset", "model", "metric", "scale", "n", "r2", "term", "coef", "se", "p"
+    )
     return out, resids
 
 
@@ -218,7 +290,9 @@ def holm(pvals: list[float]) -> list[float]:
     return out.tolist()
 
 
-def rank_tests(df: pl.DataFrame, metrics: list[str], classes: list[str]) -> pl.DataFrame:
+def rank_tests(
+    df: pl.DataFrame, metrics: list[str], classes: list[str]
+) -> pl.DataFrame:
     """Same vs opposite (Mann-Whitney), three classes (Kruskal-Wallis), convergent vs divergent."""
     rows = []
     for m in metrics:
@@ -238,19 +312,27 @@ def rank_tests(df: pl.DataFrame, metrics: list[str], classes: list[str]) -> pl.D
         }
         if {"convergent", "divergent"} <= set(classes):
             c, v = get("polarity", "convergent"), get("polarity", "divergent")
-            row |= {"mw_conv_vs_div_p": stats.mannwhitneyu(c, v).pvalue, "rb_conv_vs_div": rank_biserial(c, v)}
+            row |= {
+                "mw_conv_vs_div_p": stats.mannwhitneyu(c, v).pvalue,
+                "rb_conv_vs_div": rank_biserial(c, v),
+            }
         rows.append(row)
     out = pl.DataFrame(rows)
     return out.with_columns(
-        pl.Series("mw_opposite_vs_same_p_holm", holm(out["mw_opposite_vs_same_p"].to_list())),
+        pl.Series(
+            "mw_opposite_vs_same_p_holm", holm(out["mw_opposite_vs_same_p"].to_list())
+        ),
         pl.Series("kw_p_holm", holm(out["kw_p"].to_list())),
     )
 
 
-def spread_tests(df: pl.DataFrame, resids: dict, metrics: list[str], classes: list[str]) -> pl.DataFrame:
+def spread_tests(
+    df: pl.DataFrame, resids: dict, metrics: list[str], classes: list[str]
+) -> pl.DataFrame:
     """Do the classes differ in how variable they are? Brown-Forsythe (Levene on deviations from
     the median) and Fligner-Killeen, on the transformed metric and on the additive-model residuals
-    (so differences in IR, length or sampling between classes do not count as spread)."""
+    (so differences in IR, length or sampling between classes do not count as spread).
+    """
     rows = []
     for m in metrics:
         d = usable(df, m)
@@ -267,7 +349,9 @@ def spread_tests(df: pl.DataFrame, resids: dict, metrics: list[str], classes: li
     return pl.DataFrame(rows)
 
 
-def tail_tests(df: pl.DataFrame, metrics: list[str], classes: list[str]) -> pl.DataFrame:
+def tail_tests(
+    df: pl.DataFrame, metrics: list[str], classes: list[str]
+) -> pl.DataFrame:
     """Which classes make up the fast tail (top 25% of a metric)? Chi-square on the classes x
     (tail, rest) table, and for each class a Fisher exact test of that class vs all others.
     odds_ratio < 1: the class is under-represented in the tail."""
@@ -303,17 +387,31 @@ def set_yscale(ax, m, ymax):
 
 def plot_by_class(df, metrics, classes, title, path):
     rng = np.random.default_rng(1)
-    fig, axes = plt.subplots(1, len(metrics), figsize=(4.4 * len(metrics), 4.6), squeeze=False)
+    fig, axes = plt.subplots(
+        1, len(metrics), figsize=(4.4 * len(metrics), 4.6), squeeze=False
+    )
     for ax, m in zip(axes[0], metrics):
-        data = [df.filter(pl.col("polarity") == c)[m].drop_nulls().to_numpy() for c in classes]
+        data = [
+            df.filter(pl.col("polarity") == c)[m].drop_nulls().to_numpy()
+            for c in classes
+        ]
         ax.boxplot(data, widths=0.5, showfliers=False, medianprops=dict(color="#333", lw=2),
                    boxprops=dict(color="#999"), whiskerprops=dict(color="#999"), capprops=dict(color="#999"))  # fmt: skip
         for i, c in enumerate(classes, 1):
             for flag, (_, color, marker) in REGION_STYLE.items():
-                y = df.filter((pl.col("polarity") == c) & (pl.col("reverse_listed") == flag))[m].drop_nulls().to_numpy()
+                y = (
+                    df.filter(
+                        (pl.col("polarity") == c) & (pl.col("reverse_listed") == flag)
+                    )[m]
+                    .drop_nulls()
+                    .to_numpy()
+                )
                 ax.scatter(i + rng.uniform(-0.18, 0.18, len(y)), y, s=34, marker=marker, color=color,
                            alpha=0.75, edgecolor="white", linewidth=0.8, zorder=3)  # fmt: skip
-        ax.set_xticks(range(1, len(classes) + 1), [f"{c}\n(n={len(x)})" for c, x in zip(classes, data)])
+        ax.set_xticks(
+            range(1, len(classes) + 1),
+            [f"{c}\n(n={len(x)})" for c, x in zip(classes, data)],
+        )
         ax.set_title(METRICS[m][0], fontsize=10, color="#333")
         set_yscale(ax, m, df[m].max())
         ax.grid(axis="y", color="#eee")
@@ -328,12 +426,24 @@ def plot_by_class(df, metrics, classes, title, path):
 
 
 def plot_vs_length(df, metrics, classes, title, path):
-    fig, axes = plt.subplots(1, len(metrics), figsize=(4.4 * len(metrics), 4.4), squeeze=False)
+    fig, axes = plt.subplots(
+        1, len(metrics), figsize=(4.4 * len(metrics), 4.4), squeeze=False
+    )
     for ax, m in zip(axes[0], metrics):
         for c in classes:
             d = usable(df.filter(pl.col("polarity") == c), m)
             x, y = d["median_len"].to_numpy(), d[m].to_numpy()
-            ax.scatter(x, y, s=30, color=CLASS_COLOR[c], alpha=0.8, edgecolor="white", linewidth=0.8, label=c, zorder=3)
+            ax.scatter(
+                x,
+                y,
+                s=30,
+                color=CLASS_COLOR[c],
+                alpha=0.8,
+                edgecolor="white",
+                linewidth=0.8,
+                label=c,
+                zorder=3,
+            )
             if len(x) >= 3:  # straight-line fit per class, on the model's scale
                 b = np.polyfit(np.log10(x), transform(d, m), 1)
                 xs = np.linspace(np.log10(x.min()), np.log10(x.max()), 50)
@@ -374,7 +484,9 @@ for g, subs in ALL.items():
             log("  no metrics_by_pair.tsv, run 04_aln_analysis first; skipping")
             continue
         df, sources = load_table(info)
-        metrics = [m for m in METRICS if m in df.columns and df[m].drop_nulls().len() > 0]
+        metrics = [
+            m for m in METRICS if m in df.columns and df[m].drop_nulls().len() > 0
+        ]
         rate_m = [m for m in metrics if m in RATE_METRICS]
         length_m = [m for m in metrics if m in LENGTH_METRICS]
         counts = df["polarity"].value_counts()
@@ -394,8 +506,19 @@ for g, subs in ALL.items():
         keep = ["gene_pair", "gene_a", "gene_b", "strands", "polarity", "polarity2", "reverse_listed",
                 "reverse_of", "n_genomes", "genome_frac", "median_len", "core_len", *metrics]  # fmt: skip
         df.select(keep).write_csv(out_dir / "polarity_table.tsv", separator="\t")
-        ct = df.pivot(on="reverse_listed", index="polarity", values="gene_pair", aggregate_function="len").fill_null(0)
-        ct = ct.rename({c: ("listed_both_ways" if c == "true" else "single_copy") for c in ct.columns if c in ("true", "false")})
+        ct = df.pivot(
+            on="reverse_listed",
+            index="polarity",
+            values="gene_pair",
+            aggregate_function="len",
+        ).fill_null(0)
+        ct = ct.rename(
+            {
+                c: ("listed_both_ways" if c == "true" else "single_copy")
+                for c in ct.columns
+                if c in ("true", "false")
+            }
+        )
         ct.write_csv(out_dir / "polarity_by_region.tsv", separator="\t")
         region_note = "no reverse-listed (IR) pairs"
         if df["reverse_listed"].n_unique() > 1:
@@ -412,22 +535,49 @@ for g, subs in ALL.items():
                                out_dir / f"fig_{group}_vs_igr_length.png")  # fmt: skip
 
         # --- tests
-        medians = df.group_by("polarity").agg(pl.len().alias("n"), *[pl.col(m).median() for m in metrics])
-        medians = medians.sort(pl.col("polarity").replace_strict({c: i for i, c in enumerate(CLASSES)}))
+        medians = df.group_by("polarity").agg(
+            pl.len().alias("n"), *[pl.col(m).median() for m in metrics]
+        )
+        medians = medians.sort(
+            pl.col("polarity").replace_strict({c: i for i, c in enumerate(CLASSES)})
+        )
         tests = rank_tests(df, metrics, classes)
         models, resids = fit_models(df, metrics, "all")
         sub = df.filter(pl.col("genome_frac") >= SENSITIVITY_MIN_GENOME_FRAC)
-        sub_counts = dict(zip(*sub["polarity"].value_counts().to_dict(as_series=False).values()))
+        sub_counts = dict(
+            zip(*sub["polarity"].value_counts().to_dict(as_series=False).values())
+        )
         if all(sub_counts.get(c, 0) >= MIN_CLASS_N for c in classes):
-            models = pl.concat([models, fit_models(sub, metrics, f"genome_frac >= {SENSITIVITY_MIN_GENOME_FRAC}")[0]])
+            models = pl.concat(
+                [
+                    models,
+                    fit_models(
+                        sub, metrics, f"genome_frac >= {SENSITIVITY_MIN_GENOME_FRAC}"
+                    )[0],
+                ]
+            )
         spread = spread_tests(df, resids, metrics, classes)
         tail = tail_tests(df, metrics, classes)
-        for t, f in ((tests, "rank_tests"), (models, "models"), (spread, "spread_tests"), (tail, "tail_tests")):
+        for t, f in (
+            (tests, "rank_tests"),
+            (models, "models"),
+            (spread, "spread_tests"),
+            (tail, "tail_tests"),
+        ):
             t.write_csv(out_dir / f"{f}.tsv", separator="\t")
 
-        key_terms = ["polarity: convergent", "polarity: divergent", "convergent - divergent"]
-        polarity_terms = models.filter((pl.col("model") == "additive") & pl.col("term").is_in(key_terms))
-        interaction_terms = models.filter((pl.col("model") == "interaction") & pl.col("term").str.contains("x log_len|interaction"))
+        key_terms = [
+            "polarity: convergent",
+            "polarity: divergent",
+            "convergent - divergent",
+        ]
+        polarity_terms = models.filter(
+            (pl.col("model") == "additive") & pl.col("term").is_in(key_terms)
+        )
+        interaction_terms = models.filter(
+            (pl.col("model") == "interaction")
+            & pl.col("term").str.contains("x log_len|interaction")
+        )
         covs = ", ".join(c for c in COVARIATES if df[c].cast(pl.Float64).n_unique() > 1)
         report = [
             f"# Polarity analysis: {name}",
@@ -468,5 +618,20 @@ for g, subs in ALL.items():
             },
         )
         log(f"  -> {out_dir.relative_to(p['dir'])}/ | {region_note}")
-        print(fmt(tests.select("metric", "kw_p", "kw_p_holm", *[c for c in tests.columns if "conv_vs_div" in c])))
-        print(fmt(polarity_terms.filter(pl.col("subset") == "all").select("metric", "term", "coef", "p")))
+        print(
+            fmt(
+                tests.select(
+                    "metric",
+                    "kw_p",
+                    "kw_p_holm",
+                    *[c for c in tests.columns if "conv_vs_div" in c],
+                )
+            )
+        )
+        print(
+            fmt(
+                polarity_terms.filter(pl.col("subset") == "all").select(
+                    "metric", "term", "coef", "p"
+                )
+            )
+        )

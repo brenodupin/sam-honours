@@ -10,7 +10,9 @@ import numpy as np
 import polars as pl
 from Bio import SeqIO
 
-sys.path.insert(0, "..")
+# project.py is in the repo root, one level up from this file (or from the notebook's folder)
+_here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
+sys.path.insert(0, str(_here.parent))
 from project import check_run_settings, get_all, log, tool, update_run_json
 
 # %%

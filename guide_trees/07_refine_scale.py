@@ -12,7 +12,9 @@ import polars as pl
 from Bio import SeqIO
 from ete4 import Tree
 
-sys.path.insert(0, "..")
+# project.py is in the repo root, one level up from this file (or from the notebook's folder)
+_here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
+sys.path.insert(0, str(_here.parent))
 from project import (
     check_run_settings,
     excluded_pairs,
@@ -138,9 +140,7 @@ for g, subs in ALL.items():
 
         # --- pass 1: every gene pair with a tree needs an alignment with exactly the same IGR IDs
         tree_files = sorted(tree_run_dir.glob("gp_*.nwk"))
-        exclude = excluded_pairs(
-            info, [f.stem.removeprefix("gp_") for f in tree_files]
-        )
+        exclude = excluded_pairs(info, [f.stem.removeprefix("gp_") for f in tree_files])
         tree_files = [
             f for f in tree_files if f.stem.removeprefix("gp_") not in exclude
         ]

@@ -15,7 +15,9 @@ import polars as pl
 from Bio import SeqIO
 from ete4 import Tree
 
-sys.path.insert(0, "..")
+# project.py is in the repo root, one level up from this file (or from the notebook's folder)
+_here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
+sys.path.insert(0, str(_here.parent))
 from project import (
     check_run_settings,
     excluded_pairs,
@@ -28,7 +30,7 @@ from project import (
 # %%
 ALL = get_all()
 OVERWRITE = False  # True re-aligns every gene pair and allows changing the settings of an existing run
-WORKERS = max(1, os.cpu_count() - 2) # PRANK is single-threaded: one job per core
+WORKERS = max(1, os.cpu_count() - 2)  # PRANK is single-threaded: one job per core
 
 # Guide trees whose scale was never fitted (scale 1, no scale_source) are refused: PRANK would
 # read their branch lengths as CDS rates, ~15x too short for IGRs. True lets them through on purpose.

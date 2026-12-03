@@ -5,9 +5,11 @@
     info = get_info("plants_plt", "solanaceae")      # one subgroup
     everything = get_all()                            # {group: {subgroup: info}} from config.yaml
 
-Notebooks in guide_trees/ need the project root on the path first:
+Scripts and notebooks (one level below the repo root) put the root on the path first, from
+the script's own location, so they run the same from the repo root or from their own folder:
 
-    import sys; sys.path.insert(0, "..")
+    _here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
+    sys.path.insert(0, str(_here.parent))
 """
 
 import json
@@ -105,7 +107,9 @@ def excluded_pairs(info: dict, listed=None) -> set[str]:
     if listed is not None:
         unknown = exclude - {str(gp) for gp in listed}
         if unknown:
-            log(f"  note: exclude_pairs has gene pairs not in this step: {sorted(unknown)}")
+            log(
+                f"  note: exclude_pairs has gene pairs not in this step: {sorted(unknown)}"
+            )
     return exclude
 
 
@@ -151,7 +155,9 @@ def add_polarity(df, col: str = "gene_pair"):
     # gene pairs with an unknown strand ('?') have no polarity class
     unknown = [str(gp) for gp in df[col] if str(gp).rsplit("_", 1)[-1] not in POLARITY]
     if unknown:
-        log(f"  note: {len(unknown)} gene pairs with an unknown strand left out: {unknown}")
+        log(
+            f"  note: {len(unknown)} gene pairs with an unknown strand left out: {unknown}"
+        )
         df = df.filter(~pl.col(col).cast(pl.String).is_in(unknown))
     names = [str(gp) for gp in df[col]]
     listed = set(names)
@@ -182,7 +188,10 @@ def apply_gene_synonyms(atlas, col: str = "gene_pair"):
     Returns (atlas with renamed gene pairs, number of rows renamed)."""
     import polars as pl
 
-    syn = {str(k).upper(): str(v).upper() for k, v in (CONFIG.get("gene_synonyms") or {}).items()}
+    syn = {
+        str(k).upper(): str(v).upper()
+        for k, v in (CONFIG.get("gene_synonyms") or {}).items()
+    }
     if not syn:
         return atlas, 0
 

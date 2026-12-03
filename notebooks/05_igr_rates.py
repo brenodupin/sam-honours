@@ -12,7 +12,9 @@ import polars as pl
 from ete4 import Tree
 from scipy.optimize import minimize_scalar
 
-sys.path.insert(0, "..")
+# project.py is in the repo root, one level up from this file (or from the notebook's folder)
+_here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
+sys.path.insert(0, str(_here.parent))
 from project import (
     apply_gene_synonyms,
     check_run_settings,
@@ -38,7 +40,9 @@ OVERWRITE = False  # True refits every gene pair and allows changing the setting
 MODEL = "GTR+F+G4"  # one fixed model for every gene pair, so rates are comparable (same as 07)
 WORKERS = 32  # IQ-TREE runs in parallel, one thread each
 SEED = 12345
-MIN_VARIABLE_SITES = 10  # fewer variable columns: rate kept in the table but flagged unreliable
+MIN_VARIABLE_SITES = (
+    10  # fewer variable columns: rate kept in the table but flagged unreliable
+)
 
 # Length evolution: for each gene pair, a Brownian-motion (BM) rate of log IGR length on the CDS
 # species tree pruned to the pair's genomes (branch lengths in CDS substitutions/site), fitted by
@@ -52,7 +56,9 @@ ALN_PATTERN = "gp_{gp}_aligned.fasta"
 
 IQTREE = tool("iqtree")
 if shutil.which(IQTREE) is None:
-    raise FileNotFoundError(f"'{IQTREE}' not found in PATH; check tools.iqtree in config.yaml")
+    raise FileNotFoundError(
+        f"'{IQTREE}' not found in PATH; check tools.iqtree in config.yaml"
+    )
 iqtree_version = (
     subprocess.run([IQTREE, "--version"], capture_output=True, text=True)
     .stdout.splitlines()[0]
@@ -116,7 +122,9 @@ def fit_rate(gp: str, aln: Path, tree_file: Path, out_dir: Path) -> dict:
         if res.returncode != 0 or not treefile.exists():
             Path(f"{prefix}.error.log").write_text(res.stdout + res.stderr)
             return {"gene_pair": gp, "status": f"iqtree_error (exit {res.returncode})"}
-    fitted, guide = tree_length(treefile.read_text()), tree_length(tree_file.read_text())
+    fitted, guide = tree_length(treefile.read_text()), tree_length(
+        tree_file.read_text()
+    )
     return {
         "gene_pair": gp,
         "status": "ok",
@@ -150,7 +158,8 @@ def shared_path_matrix(tree: Tree) -> tuple[list[str], np.ndarray]:
 
 def bm_length_rate(y: np.ndarray, C: np.ndarray) -> dict:
     """REML fit of y ~ mean, Var = sigma2 * (C + delta * I): BM rate sigma2 plus a nugget
-    tau2 = delta * sigma2. One eigen-decomposition, then a 1-D search over log(delta)."""
+    tau2 = delta * sigma2. One eigen-decomposition, then a 1-D search over log(delta).
+    """
     n = len(y)
     lam, Q = np.linalg.eigh(C)
     lam = np.clip(lam, 0, None)
@@ -163,14 +172,20 @@ def bm_length_rate(y: np.ndarray, C: np.ndarray) -> dict:
         mu = (u * z / d).sum() / w.sum()
         r = z - u * mu
         s2 = (r**2 / d).sum() / (n - 1)
-        nll = 0.5 * ((n - 1) * np.log(max(s2, 1e-300)) + np.log(d).sum() + np.log(w.sum()))
+        nll = 0.5 * (
+            (n - 1) * np.log(max(s2, 1e-300)) + np.log(d).sum() + np.log(w.sum())
+        )
         return nll, s2, mu
 
     lo, hi = np.log(scale * 1e-6), np.log(scale * 1e3)
     best = minimize_scalar(lambda x: fit(x)[0], bounds=(lo, hi), method="bounded")
     nll, s2, mu = fit(best.x)
     delta = float(np.exp(best.x))
-    return {"length_rate": float(s2), "length_nugget": float(s2 * delta), "length_mean_log": float(mu)}
+    return {
+        "length_rate": float(s2),
+        "length_nugget": float(s2 * delta),
+        "length_mean_log": float(mu),
+    }
 
 
 def length_rates(info: dict, pairs: list[str], species_tree: Path) -> pl.DataFrame:
@@ -178,11 +193,19 @@ def length_rates(info: dict, pairs: list[str], species_tree: Path) -> pl.DataFra
     tree = Tree(species_tree.read_text(), parser=5)
     names, C = shared_path_matrix(tree)
     index = {n: i for i, n in enumerate(names)}
-    atlas, _ = apply_gene_synonyms(pl.read_csv(info["paths"]["atlas"], separator="\t", infer_schema_length=None))
+    atlas, _ = apply_gene_synonyms(
+        pl.read_csv(info["paths"]["atlas"], separator="\t", infer_schema_length=None)
+    )
     per_genome = (
-        atlas.filter(pl.col("gene_pair").is_in(pairs) & pl.col("AN").is_in(names) & (pl.col("Length") > 0))
+        atlas.filter(
+            pl.col("gene_pair").is_in(pairs)
+            & pl.col("AN").is_in(names)
+            & (pl.col("Length") > 0)
+        )
         .group_by("gene_pair", "AN")
-        .agg(pl.col("Length").median().log().alias("log_len"))  # IGR copies in one genome: median
+        .agg(
+            pl.col("Length").median().log().alias("log_len")
+        )  # IGR copies in one genome: median
     )
     rows = []
     for (gp,), d in per_genome.group_by("gene_pair"):
@@ -203,7 +226,9 @@ for g, subs in ALL.items():
         prank_run = info["runs"]["prank"]
         rates_run = info["runs"].get("igr_rates")
         if rates_run is None:
-            raise KeyError("no run name for igr_rates; add `igr_rates: <name>` under runs: in config.yaml")
+            raise KeyError(
+                "no run name for igr_rates; add `igr_rates: <name>` under runs: in config.yaml"
+            )
         aln_dir = p["alignments"] / prank_run
         out_dir = aln_dir / "rates" / rates_run
         run_json = out_dir / "run.json"
@@ -243,7 +268,10 @@ for g, subs in ALL.items():
         pairs = [str(gp) for gp in gp_df["gene_pair"] if str(gp) not in exclude]
         jobs, stats, problems = [], {}, []
         for gp in pairs:
-            aln, tree_file = aln_dir / ALN_PATTERN.format(gp=gp), tree_dir / f"gp_{gp}.nwk"
+            aln, tree_file = (
+                aln_dir / ALN_PATTERN.format(gp=gp),
+                tree_dir / f"gp_{gp}.nwk",
+            )
             if not aln.exists():
                 problems.append(f"{gp}: missing {aln.name}")
                 continue
@@ -251,7 +279,9 @@ for g, subs in ALL.items():
                 problems.append(f"{gp}: missing tree {tree_file.name}")
                 continue
             ids, M = read_aln(aln)
-            tips = {leaf.name for leaf in Tree(tree_file.read_text(), parser=5).leaves()}
+            tips = {
+                leaf.name for leaf in Tree(tree_file.read_text(), parser=5).leaves()
+            }
             if set(ids) != tips:
                 problems.append(
                     f"{gp}: alignment and tree differ ({len(set(ids) - tips)} only in alignment, "
@@ -264,7 +294,9 @@ for g, subs in ALL.items():
             log(f"  {len(problems)} of {len(pairs)} gene pairs have problems:")
             for prob in problems:
                 print(f"    {prob}")
-            raise RuntimeError(f"{g}/{subg}: alignments do not match the guide trees; nothing was fitted.")
+            raise RuntimeError(
+                f"{g}/{subg}: alignments do not match the guide trees; nothing was fitted."
+            )
 
         (out_dir / "iqtree").mkdir(parents=True, exist_ok=True)
         update_run_json(
@@ -286,11 +318,18 @@ for g, subs in ALL.items():
         )
 
         # --- fit (gene pairs with no variable column have nothing to fit)
-        rows = [{"gene_pair": gp, "status": "no_variation"} for gp, _, _ in jobs if stats[gp]["variable_sites"] == 0]
+        rows = [
+            {"gene_pair": gp, "status": "no_variation"}
+            for gp, _, _ in jobs
+            if stats[gp]["variable_sites"] == 0
+        ]
         to_fit = [job for job in jobs if stats[job[0]]["variable_sites"] > 0]
         log(f"  {len(to_fit)} gene pairs to fit with {MODEL} ({WORKERS} in parallel)")
         with ThreadPoolExecutor(max_workers=WORKERS) as executor:
-            futures = [executor.submit(fit_rate, gp, aln, tf, out_dir) for gp, aln, tf in to_fit]
+            futures = [
+                executor.submit(fit_rate, gp, aln, tf, out_dir)
+                for gp, aln, tf in to_fit
+            ]
             for i, future in enumerate(as_completed(futures), 1):
                 rows.append(future.result())
                 if i % 25 == 0 or i == len(futures):
@@ -312,28 +351,47 @@ for g, subs in ALL.items():
                 "lnL", "n_seqs", "aln_len", "variable_sites", "gap_pct", "reliable",
             )  # fmt: skip
         )
-        rates = gp_df.select("gene_pair").cast(pl.String).join(rates, on="gene_pair", how="inner", maintain_order="left")
+        rates = (
+            gp_df.select("gene_pair")
+            .cast(pl.String)
+            .join(rates, on="gene_pair", how="inner", maintain_order="left")
+        )
 
         # --- length evolution on the CDS species tree (the tree the guide trees were made from)
-        species_tree = p["species_tree"] / "iqtree" / str(tree_info.get("iqtree_run_name")) / "tree.nwk"
+        species_tree = (
+            p["species_tree"]
+            / "iqtree"
+            / str(tree_info.get("iqtree_run_name"))
+            / "tree.nwk"
+        )
         if species_tree.exists():
             lengths = length_rates(info, rates["gene_pair"].to_list(), species_tree)
             rates = rates.join(lengths, on="gene_pair", how="left")
-            log(f"  length rates for {lengths['length_rate'].drop_nulls().len()} gene pairs (species tree {species_tree.relative_to(p['dir'])})")
+            log(
+                f"  length rates for {lengths['length_rate'].drop_nulls().len()} gene pairs (species tree {species_tree.relative_to(p['dir'])})"
+            )
         else:
-            log(f"  no species tree at {species_tree.relative_to(p['dir'])}; length rates skipped")
+            log(
+                f"  no species tree at {species_tree.relative_to(p['dir'])}; length rates skipped"
+            )
         rates.write_csv(out_dir / "rates_by_pair.tsv", separator="\t")
 
         ok = rates.filter(pl.col("reliable"))
-        errors = rates.filter(pl.col("status").str.starts_with("iqtree_error"))["gene_pair"].to_list()
+        errors = rates.filter(pl.col("status").str.starts_with("iqtree_error"))[
+            "gene_pair"
+        ].to_list()
         summary = {}
         if ok.height:
-            r, w = ok["rate_vs_cds"].to_numpy(), ok["variable_sites"].to_numpy().astype(float)
+            r, w = ok["rate_vs_cds"].to_numpy(), ok["variable_sites"].to_numpy().astype(
+                float
+            )
             summary = {
                 "n_reliable": ok.height,
                 "median_rate_vs_cds": round(float(np.median(r)), 3),
                 "weighted_median_rate_vs_cds": round(weighted_median(r, w), 3),
-                "q25_q75_rate_vs_cds": [round(float(q), 3) for q in np.quantile(r, [0.25, 0.75])],
+                "q25_q75_rate_vs_cds": [
+                    round(float(q), 3) for q in np.quantile(r, [0.25, 0.75])
+                ],
             }
         update_run_json(
             run_json,
@@ -342,25 +400,70 @@ for g, subs in ALL.items():
             counts=rates["status"].value_counts().sort("status").rows(),
             errors=errors,
             summary=summary,
-            species_tree=str(species_tree.relative_to(p["dir"])) if species_tree.exists() else None,
+            species_tree=(
+                str(species_tree.relative_to(p["dir"]))
+                if species_tree.exists()
+                else None
+            ),
             files=["rates_by_pair.tsv"],
         )
-        log(f"  {rates.height} gene pairs -> {(out_dir / 'rates_by_pair.tsv').relative_to(p['dir'])} | {summary}")
+        log(
+            f"  {rates.height} gene pairs -> {(out_dir / 'rates_by_pair.tsv').relative_to(p['dir'])} | {summary}"
+        )
         if errors:
-            log(f"  [ERROR] IQ-TREE failed for {len(errors)}: {errors} (see iqtree/*.error.log)")
-        print(rates.select("gene_pair", "rate_vs_cds", "variable_sites", "reliable").sort("rate_vs_cds", descending=True, nulls_last=True).head(10))
+            log(
+                f"  [ERROR] IQ-TREE failed for {len(errors)}: {errors} (see iqtree/*.error.log)"
+            )
+        print(
+            rates.select("gene_pair", "rate_vs_cds", "variable_sites", "reliable")
+            .sort("rate_vs_cds", descending=True, nulls_last=True)
+            .head(10)
+        )
 
 # %%
 import polars as pl
-fam = "../plants_plt/brassicaceae"
-r = pl.read_csv(f"{fam}/alignments/prank_v2/rates/rates_v1/rates_by_pair.tsv", separator="\t")
-c = pl.read_csv(f"{fam}/guide_trees/v2_first_pass/scale/clustalo_v2/scale_estimates.tsv", separator="\t")
-m = (r.filter("reliable")
-      .join(c.select("gene_pair", pl.col("scale").alias("clustalo_rate"),
-                     pl.col("aln_len").alias("clustalo_len"), pl.col("gap_pct").alias("clustalo_gap")),
-            on="gene_pair")
-      .with_columns((pl.col("rate_vs_cds") / pl.col("clustalo_rate")).alias("ratio")))
+from project import ROOT
+
+fam = ROOT / "plants_plt" / "brassicaceae"
+r = pl.read_csv(
+    f"{fam}/alignments/prank_v2/rates/rates_v1/rates_by_pair.tsv", separator="\t"
+)
+c = pl.read_csv(
+    f"{fam}/guide_trees/v2_first_pass/scale/clustalo_v2/scale_estimates.tsv",
+    separator="\t",
+)
+m = (
+    r.filter("reliable")
+    .join(
+        c.select(
+            "gene_pair",
+            pl.col("scale").alias("clustalo_rate"),
+            pl.col("aln_len").alias("clustalo_len"),
+            pl.col("gap_pct").alias("clustalo_gap"),
+        ),
+        on="gene_pair",
+    )
+    .with_columns((pl.col("rate_vs_cds") / pl.col("clustalo_rate")).alias("ratio"))
+)
 print(m["ratio"].describe())
-print("rank agreement PRANK vs Clustal:", m.select(pl.corr("rate_vs_cds", "clustalo_rate", method="spearman")).item())
-print("ratio vs PRANK gap %:", m.select(pl.corr("ratio", "gap_pct", method="spearman")).item())
-print(m.sort("ratio").select("gene_pair", "rate_vs_cds", "clustalo_rate", "aln_len", "clustalo_len", "gap_pct", "clustalo_gap").head(8))
+print(
+    "rank agreement PRANK vs Clustal:",
+    m.select(pl.corr("rate_vs_cds", "clustalo_rate", method="spearman")).item(),
+)
+print(
+    "ratio vs PRANK gap %:",
+    m.select(pl.corr("ratio", "gap_pct", method="spearman")).item(),
+)
+print(
+    m.sort("ratio")
+    .select(
+        "gene_pair",
+        "rate_vs_cds",
+        "clustalo_rate",
+        "aln_len",
+        "clustalo_len",
+        "gap_pct",
+        "clustalo_gap",
+    )
+    .head(8)
+)

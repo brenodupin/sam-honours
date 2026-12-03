@@ -1,14 +1,17 @@
 # %%
 import shutil
 import sys
+from pathlib import Path
 
 import dotenv
 import polars as pl
 from Bio import Entrez
 
-sys.path.insert(0, "..")
-#from project import get_all, log
-from project import get_info, log 
+# project.py is in the repo root, one level up from this file (or from the notebook's folder)
+_here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
+sys.path.insert(0, str(_here.parent))
+# from project import get_all, log
+from project import get_info, log
 
 # %%
 dotenv.load_dotenv()
@@ -27,9 +30,11 @@ else:
     Entrez.api_key = api_key
 
 # %%
-#ALL = get_all()  # or get_all(["plants_plt"])
+# ALL = get_all()  # or get_all(["plants_plt"])
 # ALL = {"plants_plt": {"solanaceae": get_info("plants_plt", "solanaceae")}}
-ALL = {"plants_plt": {s: get_info("plants_plt", s) for s in ["brassicaceae", "fabaceae"]}}
+ALL = {
+    "plants_plt": {s: get_info("plants_plt", s) for s in ["brassicaceae", "fabaceae"]}
+}
 
 REFETCH_LINEAGE = False  # True queries NCBI again even if <group>_lineage.tsv exists
 QUERY_SIZE = 250  # taxids per Entrez request

@@ -2,6 +2,7 @@
 import sys
 from datetime import datetime
 from itertools import combinations
+from pathlib import Path
 
 import matplotlib
 import matplotlib.pyplot as plt
@@ -9,8 +10,18 @@ import numpy as np
 import polars as pl
 from scipy import stats
 
-sys.path.insert(0, "..")
-from project import ROOT, add_polarity, apply_gene_synonyms, get_all, log, reverse_gene_pair, update_run_json
+# project.py is in the repo root, one level up from this file (or from the notebook's folder)
+_here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
+sys.path.insert(0, str(_here.parent))
+from project import (
+    ROOT,
+    add_polarity,
+    apply_gene_synonyms,
+    get_all,
+    log,
+    reverse_gene_pair,
+    update_run_json,
+)
 
 # %%
 ALL = get_all()  # needs >= 2 subgroups of a group that have run 02_gene_pairs
@@ -77,7 +88,9 @@ def family_table(info: dict) -> pl.DataFrame | None:
     f = info["paths"]["gene_pairs_filtered"]
     if not f.exists():
         return None
-    gp, _ = apply_gene_synonyms(pl.read_csv(f, separator="\t", infer_schema_length=None))
+    gp, _ = apply_gene_synonyms(
+        pl.read_csv(f, separator="\t", infer_schema_length=None)
+    )
     gp = add_polarity(gp)  # merges IR copies listed both ways
     return gp.select(
         pl.col("gene_pair").map_elements(lambda x: min(x, reverse_gene_pair(x)), return_dtype=pl.String).alias("igr"),
@@ -87,8 +100,14 @@ def family_table(info: dict) -> pl.DataFrame | None:
 
 def at_ir_boundary(t: pl.DataFrame) -> pl.Series:
     """True for the IGRs of one family that are at an IR boundary (see the settings above)."""
-    touches = pl.col("gene_a").is_in(IR_BOUNDARY_GENES) | pl.col("gene_b").is_in(IR_BOUNDARY_GENES)
-    rule = touches & ~pl.col("reverse_listed") if IR_BOUNDARY_RULE == "single_copy" else touches
+    touches = pl.col("gene_a").is_in(IR_BOUNDARY_GENES) | pl.col("gene_b").is_in(
+        IR_BOUNDARY_GENES
+    )
+    rule = (
+        touches & ~pl.col("reverse_listed")
+        if IR_BOUNDARY_RULE == "single_copy"
+        else touches
+    )
     return t.select(rule.alias("b"))["b"]
 
 
@@ -129,7 +148,9 @@ def compare(m: pl.DataFrame, classes: list[str]):
     Mann-Whitney between every two classes, on the absolute and on the signed change."""
     rng = np.random.default_rng(SEED)
     xa, xb = np.log10(m["len_a"].to_numpy()), np.log10(m["len_b"].to_numpy())
-    signed = np.log2(m["len_b"].to_numpy() / m["len_a"].to_numpy())  # > 0: longer in family B
+    signed = np.log2(
+        m["len_b"].to_numpy() / m["len_a"].to_numpy()
+    )  # > 0: longer in family B
     change = {c: np.abs(signed[(m["polarity"] == c).to_numpy()]) for c in classes}
     direction = {c: signed[(m["polarity"] == c).to_numpy()] for c in classes}
     rows = []
@@ -158,15 +179,29 @@ def compare(m: pl.DataFrame, classes: list[str]):
     idx = [i for i, n in enumerate(names) if " x " in n]
     tests = {
         "n": len(xa),
-        "slope_interaction_wald_p": float(stats.chi2.sf(beta[idx] @ np.linalg.pinv(V[np.ix_(idx, idx)]) @ beta[idx], len(idx))),
-        **{f"slope_diff_{n.split(' x ')[0]}_vs_tandem": float(beta[i]) for i, n in enumerate(names) if " x " in n},
-        **{f"slope_diff_{n.split(' x ')[0]}_vs_tandem_p": float(p[i]) for i, n in enumerate(names) if " x " in n},
+        "slope_interaction_wald_p": float(
+            stats.chi2.sf(
+                beta[idx] @ np.linalg.pinv(V[np.ix_(idx, idx)]) @ beta[idx], len(idx)
+            )
+        ),
+        **{
+            f"slope_diff_{n.split(' x ')[0]}_vs_tandem": float(beta[i])
+            for i, n in enumerate(names)
+            if " x " in n
+        },
+        **{
+            f"slope_diff_{n.split(' x ')[0]}_vs_tandem_p": float(p[i])
+            for i, n in enumerate(names)
+            if " x " in n
+        },
         "abs_change_kruskal_p": float(stats.kruskal(*change.values()).pvalue),
         "signed_change_kruskal_p": float(stats.kruskal(*direction.values()).pvalue),
     }
     rt = rows[0]  # correlations: Fisher z test of each class against tandem
     for row in rows[1:]:
-        z = (np.arctanh(row["pearson_r"]) - np.arctanh(rt["pearson_r"])) / np.sqrt(1 / (row["n"] - 3) + 1 / (rt["n"] - 3))
+        z = (np.arctanh(row["pearson_r"]) - np.arctanh(rt["pearson_r"])) / np.sqrt(
+            1 / (row["n"] - 3) + 1 / (rt["n"] - 3)
+        )
         tests[f"r_{row['class']}_vs_tandem_p"] = float(2 * stats.norm.sf(abs(z)))
     pairwise = []
     for measure, values in (("abs_change", change), ("signed_change", direction)):
@@ -188,7 +223,10 @@ def plot_pair(m, classes, fa, fb, path):
         d = m.filter(pl.col("polarity") == c)
         ax.scatter(d["len_a"], d["len_b"], s=30, color=CLASS_COLOR[c], alpha=0.8, edgecolor="white",
                    linewidth=0.8, label=f"{c} (n={d.height})", zorder=3)  # fmt: skip
-    lo, hi = m.select(pl.min_horizontal("len_a", "len_b").min()).item(), m.select(pl.max_horizontal("len_a", "len_b").max()).item()
+    lo, hi = (
+        m.select(pl.min_horizontal("len_a", "len_b").min()).item(),
+        m.select(pl.max_horizontal("len_a", "len_b").max()).item(),
+    )
     ax.plot([lo, hi], [lo, hi], color="#999", lw=1, ls="--", label="same length")
     ax.set_xscale("log")
     ax.set_yscale("log")
@@ -210,7 +248,9 @@ def fmt(df: pl.DataFrame) -> str:
 
 # %%
 if IR_BOUNDARY_RULE not in ("single_copy", "any"):
-    raise ValueError(f"IR_BOUNDARY_RULE must be 'single_copy' or 'any', not {IR_BOUNDARY_RULE!r}")
+    raise ValueError(
+        f"IR_BOUNDARY_RULE must be 'single_copy' or 'any', not {IR_BOUNDARY_RULE!r}"
+    )
 extra = {min(x, reverse_gene_pair(x)) for x in EXTRA_EXCLUDE}  # either orientation
 run_name = RUN_NAME
 if EXCLUDE_IR_BOUNDARY:
@@ -224,14 +264,26 @@ for g, subs in ALL.items():
     tables = {s: t for s, info in subs.items() if (t := family_table(info)) is not None}
     log(f"{g}: families with gene pairs: {list(tables)}")
     if len(tables) < 2:
-        log(f"  {g}: needs >= 2 families with gene_pairs_filtered.tsv (list them under groups: in config.yaml); skipping")
+        log(
+            f"  {g}: needs >= 2 families with gene_pairs_filtered.tsv (list them under groups: in config.yaml); skipping"
+        )
         continue
     # flag each family's IR-boundary IGRs (used only when EXCLUDE_IR_BOUNDARY is True)
-    tables = {f: t.with_columns(at_ir_boundary(t).alias("ir_boundary")) for f, t in tables.items()}
+    tables = {
+        f: t.with_columns(at_ir_boundary(t).alias("ir_boundary"))
+        for f, t in tables.items()
+    }
     out_dir = ROOT / g / "cross_family" / run_name
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    class_rows, test_rows, pair_rows, matched, flipped, excluded = [], [], [], [], [], []
+    class_rows, test_rows, pair_rows, matched, flipped, excluded = (
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+    )
     for fa, fb in combinations(tables, 2):
         a, b = tables[fa], tables[fb]
         m = a.join(b.select("igr", pl.col("polarity").alias("polarity_b"), pl.col("median_len").alias("len_b"),
@@ -242,8 +294,19 @@ for g, subs in ALL.items():
             (pl.col("len_b") / pl.col("len_a")).log(2).alias("signed_log2_change"))  # fmt: skip
         matched.append(m)
         # the same two genes next to each other, but in another orientation: inversions between families
-        genes = lambda t: t.with_columns(pl.concat_list(pl.min_horizontal("gene_a", "gene_b"), pl.max_horizontal("gene_a", "gene_b")).list.join("+").alias("genes"))  # noqa: E731
-        fl = genes(a).join(genes(b), on="genes", suffix="_b").filter(pl.col("igr") != pl.col("igr_b"))
+        genes = lambda t: t.with_columns(
+            pl.concat_list(
+                pl.min_horizontal("gene_a", "gene_b"),
+                pl.max_horizontal("gene_a", "gene_b"),
+            )
+            .list.join("+")
+            .alias("genes")
+        )  # noqa: E731
+        fl = (
+            genes(a)
+            .join(genes(b), on="genes", suffix="_b")
+            .filter(pl.col("igr") != pl.col("igr_b"))
+        )
         flipped.append(fl.select(pl.lit(fa).alias("family_a"), pl.lit(fb).alias("family_b"), "genes",
                                  pl.col("igr").alias("igr_a"), "igr_b", pl.col("polarity").alias("polarity_a"),
                                  "polarity_b", pl.col("median_len").alias("len_a"), pl.col("median_len_b").alias("len_b")))  # fmt: skip
@@ -260,13 +323,19 @@ for g, subs in ALL.items():
                                        "signed_log2_change", "excluded_because"))  # fmt: skip
         m = m.filter(pl.col("excluded_because").is_null())
 
-        counts = dict(zip(*m["polarity"].value_counts().to_dict(as_series=False).values()))
+        counts = dict(
+            zip(*m["polarity"].value_counts().to_dict(as_series=False).values())
+        )
         classes = [c for c in CLASSES if counts.get(c, 0) >= MIN_CLASS_N]
-        log(f"  {fa} vs {fb}: {m.height + dropped.height} IGRs in both | {dropped.height} excluded | {m.height} used {counts}")
+        log(
+            f"  {fa} vs {fb}: {m.height + dropped.height} IGRs in both | {dropped.height} excluded | {m.height} used {counts}"
+        )
         if dropped.height:
             log(f"    excluded: {dropped['igr'].to_list()}")
         if "tandem" not in classes or len(classes) < 2:
-            log(f"    too few IGRs per class (need tandem + one other with >= {MIN_CLASS_N}); skipping tests")
+            log(
+                f"    too few IGRs per class (need tandem + one other with >= {MIN_CLASS_N}); skipping tests"
+            )
             continue
         m = m.filter(pl.col("polarity").is_in(classes))
         rows, tests, pairs = compare(m, classes)
@@ -275,7 +344,11 @@ for g, subs in ALL.items():
         pair_rows += [{"family_a": fa, "family_b": fb, **r} for r in pairs]
         plot_pair(m, classes, fa, fb, out_dir / f"fig_length_{fa}_vs_{fb}.png")
 
-    by_class, tests, pairwise = pl.DataFrame(class_rows), pl.DataFrame(test_rows), pl.DataFrame(pair_rows)
+    by_class, tests, pairwise = (
+        pl.DataFrame(class_rows),
+        pl.DataFrame(test_rows),
+        pl.DataFrame(pair_rows),
+    )
     matched = pl.concat(matched, how="diagonal")
     flipped = pl.concat(flipped, how="diagonal")
     excluded = pl.concat(excluded, how="diagonal")
@@ -288,7 +361,8 @@ for g, subs in ALL.items():
             "abs_ci_high", "median_signed_log2_change", "signed_ci_low", "signed_ci_high", "frac_shorter_in_b"]  # fmt: skip
     exclusion_note = (
         f"IR-boundary IGRs EXCLUDED (rule: {IR_BOUNDARY_RULE}; genes: {', '.join(IR_BOUNDARY_GENES)})"
-        if EXCLUDE_IR_BOUNDARY else "IR-boundary IGRs kept (EXCLUDE_IR_BOUNDARY = False)"
+        if EXCLUDE_IR_BOUNDARY
+        else "IR-boundary IGRs kept (EXCLUDE_IR_BOUNDARY = False)"
     ) + (f"; also excluded by name: {', '.join(sorted(extra))}" if extra else "")
     report = [
         f"# Cross-family IGR length: {g} ({run_name})",
@@ -328,4 +402,16 @@ for g, subs in ALL.items():
     if by_class.height:
         print(fmt(by_class.select("family_a", "family_b", "class", "n", "median_abs_log2_change", "abs_ci_low",
                                   "abs_ci_high", "median_signed_log2_change")))  # fmt: skip
-        print(fmt(pairwise.select("family_a", "family_b", "measure", "class_1", "class_2", "mw_p", "mw_p_holm")))
+        print(
+            fmt(
+                pairwise.select(
+                    "family_a",
+                    "family_b",
+                    "measure",
+                    "class_1",
+                    "class_2",
+                    "mw_p",
+                    "mw_p_holm",
+                )
+            )
+        )

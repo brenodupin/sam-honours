@@ -70,8 +70,9 @@ jupytext --sync notebooks/*.py guide_trees/*.py   # after cloning or pulling: (r
 - **Interactive:** open the `.ipynb`. In JupyterLab / Notebook, saving updates both files. In
   VS Code, install the "Jupytext Sync" extension (on the remote host if you use Remote SSH) so
   saving updates both files; without it, run `jupytext --sync <notebook>.ipynb` before committing.
-- **Unattended:** run the script from its folder (paths are relative to it):
+- **Unattended:** run the script from the repo root (it also works from its own folder):
   ```bash
+  mkdir -p logs
   nohup python -u notebooks/05_igr_rates.py > logs/05_igr_rates.log 2>&1 &
   ```
   Shell lines (`!grep ...`) are comments in the script, so they are skipped.
@@ -110,7 +111,10 @@ notebook and are recorded in that run's `run.json`.
 ### `project.py`
 
 ```python
-import sys; sys.path.insert(0, "..")       # notebooks live one level down
+import sys
+from pathlib import Path
+_here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
+sys.path.insert(0, str(_here.parent))   # repo root: notebooks live one level down
 from project import get_info, get_all, tool, log
 
 info = get_info("plants_plt", "solanaceae")

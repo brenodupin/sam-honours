@@ -3,12 +3,15 @@ import json
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
+from pathlib import Path
 
 import numpy as np
 import polars as pl
 import polars.selectors as cs
 
-sys.path.insert(0, "..")
+# project.py is in the repo root, one level up from this file (or from the notebook's folder)
+_here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
+sys.path.insert(0, str(_here.parent))
 from project import get_all, log, update_run_json
 
 # %%
