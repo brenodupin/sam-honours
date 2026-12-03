@@ -9,9 +9,8 @@ __pycache__/
 .ipynb_checkpoints/
 scripts/
 
-# remove .py files but not project.py
-**/*.py
-!project.py
+# notebooks are tracked as paired .py scripts (jupytext.toml); the .ipynb copies stay local
+*.ipynb
 
 # --- copied from the source atlas (re-created by 01_get_data)
 *.gdict
