@@ -11,12 +11,14 @@ from Bio.Seq import reverse_complement
 # project.py is in the repo root, one level up from this file (or from the notebook's folder)
 _here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
 sys.path.insert(0, str(_here.parent))
-from project import check_run_settings, get_all, log, update_run_json
+from project import check_run_settings, get_all, log, params, update_run_json
 
 # %%
-ALL = get_all(["plants_plt"])
-# ALL = {"plants_plt": {"solanaceae": get_info("plants_plt", "solanaceae")}}
-OVERWRITE = False  # True allows changing the settings of an existing cds run
+# run control; as a script: --groups plants_plt/poaceae --overwrite (see --help)
+#   overwrite: allow changing the settings of an existing cds run
+P = params(groups=["plants_plt"], overwrite=False)
+ALL = get_all(P.groups)
+OVERWRITE = P.overwrite
 
 COVERAGE_MIN = 0.9  # fraction of the subgroup's ANs that must have a kept record
 MIN_REL_LEN = (

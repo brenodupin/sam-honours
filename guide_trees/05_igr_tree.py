@@ -17,13 +17,16 @@ from project import (
     excluded_pairs,
     get_all,
     log,
+    params,
     update_run_json,
 )
 
 # %%
-ALL = get_all(["plants_plt"])
-# ALL = {"plants_plt": {"solanaceae": get_info("plants_plt", "solanaceae")}}
-OVERWRITE = False  # True allows changing the settings of an existing guide_trees run
+# run control; as a script: --groups plants_plt/poaceae --overwrite (see --help)
+#   overwrite: allow changing the settings of an existing guide_trees run
+P = params(groups=["plants_plt"], overwrite=False)
+ALL = get_all(P.groups)
+OVERWRITE = P.overwrite
 
 DUP_BRANCH = 1e-4  # branch length for sister tips added when one genome has several IGRs in a gene pair
 

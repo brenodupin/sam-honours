@@ -70,12 +70,36 @@ jupytext --sync notebooks/*.py guide_trees/*.py   # after cloning or pulling: (r
 - **Interactive:** open the `.ipynb`. In JupyterLab / Notebook, saving updates both files. In
   VS Code, install the "Jupytext Sync" extension (on the remote host if you use Remote SSH) so
   saving updates both files; without it, run `jupytext --sync <notebook>.ipynb` before committing.
-- **Unattended:** run the script from the repo root (it also works from its own folder):
+- **Unattended:** run the script from the repo root (it also works from its own folder), with
+  flags for the run-control settings (`--help` lists them and their defaults):
   ```bash
   mkdir -p logs
-  nohup python -u notebooks/05_igr_rates.py > logs/05_igr_rates.log 2>&1 &
+  nohup python -u notebooks/05_igr_rates.py --groups plants_plt/poaceae --workers 16 \
+      > logs/05_igr_rates_poaceae.log 2>&1 &
   ```
   Shell lines (`!grep ...`) are comments in the script, so they are skipped.
+
+### Run-control settings
+
+Settings that only control a run, not its results, are set at the top of each notebook with
+`params()`: which subgroups (`groups`), whether to redo finished work (`overwrite`) and how
+many parallel jobs (`workers`), where the step has them. In a notebook, edit the defaults in
+that cell; as a script, override them with flags:
+
+```python
+P = params(groups="all", overwrite=False, workers=32)  # the defaults
+ALL = get_all(P.groups)
+```
+
+```bash
+python notebooks/05_igr_rates.py --groups plants_plt/poaceae plants_plt/solanaceae --overwrite
+python notebooks/05_igr_rates.py --groups plants_plt --workers 8   # every listed plants_plt subgroup
+python notebooks/05_igr_rates.py --help
+```
+
+`--groups` takes `all`, a group from `config.yaml`, or single subgroups as `group/subgroup`.
+Settings that change the results (models, thresholds, seeds) stay as constants in the notebook
+and are recorded in `run.json`.
 - Commit the `.py` files. Outputs (tables, plots) stay in your local `.ipynb`; results that
   matter are written to the run folders.
 
@@ -115,7 +139,7 @@ import sys
 from pathlib import Path
 _here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
 sys.path.insert(0, str(_here.parent))   # repo root: notebooks live one level down
-from project import get_info, get_all, tool, log
+from project import get_info, get_all, params, tool, log
 
 info = get_info("plants_plt", "solanaceae")
 info["paths"]["igr_by_pair"]   # every folder and file of the subgroup
@@ -123,10 +147,12 @@ info["runs"]["prank"]          # run names (config.yaml, overridden by <subgroup
 info["config"]["outgroup"]     # defaults + <subgroup>.yaml
 
 get_all()                       # {group: {subgroup: info}} for every subgroup in config.yaml
+get_all(["plants_plt/poaceae"]) # only some (also a group name, or "all")
+params(groups="all", workers=32)  # run-control defaults, overridden by command-line flags
 ```
 
-Each notebook starts with `ALL = get_all()`; replace it with a hand-picked dict to run only some
-subgroups.
+Each notebook starts with `P = params(...)` and `ALL = get_all(P.groups)` (see
+[Run-control settings](#run-control-settings)).
 
 ## Runs
 
@@ -137,7 +163,7 @@ side by side (e.g. PRANK with different flags) and to trace any output back to i
 
 - To try new settings, use a **new run name** (in `<subgroup>.yaml` → `runs:`).
 - Re-running an existing run with **different settings** stops with an error, unless the
-  notebook's `OVERWRITE = True`.
+  step is run with `--overwrite` (or `overwrite=True` in its `params()` cell).
 - Each step **refuses to start** unless the run it depends on has `status: complete`.
 - `notebooks/03_prank` refuses guide trees whose scale was never fitted, unless `ALLOW_UNSCALED = True`.
 

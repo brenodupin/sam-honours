@@ -13,12 +13,14 @@ from Bio import SeqIO
 # project.py is in the repo root, one level up from this file (or from the notebook's folder)
 _here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
 sys.path.insert(0, str(_here.parent))
-from project import check_run_settings, get_all, log, tool, update_run_json
+from project import check_run_settings, get_all, log, params, tool, update_run_json
 
 # %%
-ALL = get_all(["plants_plt"])
-# ALL = {"plants_plt": {"solanaceae": get_info("plants_plt", "solanaceae")}}
-OVERWRITE = False  # True re-aligns every gene and allows changing the settings of an existing run
+# run control; as a script: --groups plants_plt/poaceae --overwrite (see --help)
+#   overwrite: re-align every gene and allow changing the settings of an existing run
+P = params(groups=["plants_plt"], overwrite=False)
+ALL = get_all(P.groups)
+OVERWRITE = P.overwrite
 
 MODE = "nt"  # "nt": plain nucleotide alignment ("codon" will be added later)
 MAFFT_ARGS = ["--auto", "--thread", "-32"]  # MAFFT picks the strategy

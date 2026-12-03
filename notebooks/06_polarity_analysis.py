@@ -18,15 +18,16 @@ from project import (
     add_polarity,
     excluded_pairs,
     get_all,
-    get_info,
     log,
+    params,
     reverse_gene_pair,
     update_run_json,
 )
 
 # %%
-ALL = get_all()
-# ALL = {"plants_plt": {"solanaceae": get_info("plants_plt", "solanaceae")}}
+# run control; as a script: --groups plants_plt/poaceae (see --help)
+P = params(groups="all")
+ALL = get_all(P.groups)
 
 # Does gene-pair polarity (tandem ++/--, convergent +-, divergent -+) go with how fast IGRs evolve,
 # and with how conserved their length is? Reads 04_aln_analysis metrics and, when it exists, the

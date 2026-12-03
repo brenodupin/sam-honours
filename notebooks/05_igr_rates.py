@@ -20,16 +20,20 @@ from project import (
     check_run_settings,
     excluded_pairs,
     get_all,
-    get_info,
     log,
+    params,
     tool,
     update_run_json,
 )
 
 # %%
-ALL = get_all()
-# ALL = {"plants_plt": {"solanaceae": get_info("plants_plt", "solanaceae")}}
-OVERWRITE = False  # True refits every gene pair and allows changing the settings of an existing run
+# run control; as a script: --groups plants_plt/poaceae --overwrite --workers 16 (see --help)
+#   overwrite: refit every gene pair and allow changing the settings of an existing run
+#   workers: IQ-TREE runs in parallel, one thread each
+P = params(groups="all", overwrite=False, workers=32)
+ALL = get_all(P.groups)
+OVERWRITE = P.overwrite
+WORKERS = P.workers
 
 # One rate per IGR: IQ-TREE keeps the PRANK guide tree (topology and relative branch lengths, i.e.
 # the CDS species tree pruned to the pair's genomes) and fits a single factor that stretches it to
@@ -38,7 +42,6 @@ OVERWRITE = False  # True refits every gene pair and allows changing the setting
 #   rate_vs_cds = fitted factor x guide_tree_scale   (IGR substitutions per CDS substitution)
 # Gaps are missing data: this is a substitution rate; indels are measured by 04_aln_analysis.
 MODEL = "GTR+F+G4"  # one fixed model for every gene pair, so rates are comparable (same as 07)
-WORKERS = 32  # IQ-TREE runs in parallel, one thread each
 SEED = 12345
 MIN_VARIABLE_SITES = (
     10  # fewer variable columns: rate kept in the table but flagged unreliable

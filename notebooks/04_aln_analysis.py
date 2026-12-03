@@ -12,13 +12,15 @@ import polars.selectors as cs
 # project.py is in the repo root, one level up from this file (or from the notebook's folder)
 _here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
 sys.path.insert(0, str(_here.parent))
-from project import get_all, log, update_run_json
+from project import get_all, log, params, update_run_json
 
 # %%
-ALL = get_all()
+# run control; as a script: --groups plants_plt/poaceae --workers 16 (see --help)
+P = params(groups="all", workers=32)
+ALL = get_all(P.groups)
+WORKERS = P.workers
 
 RUN_KEY = "prank"  # which run name from `runs:` to analyse: "prank" or "clustalo"
-WORKERS = 32
 
 CORE_GAP_MAX = 0.5  # a column is "core" if < 50% of sequences have a gap there
 HOMOPOLYMER_MIN = 5  # mononucleotide run length counted as a homopolymer

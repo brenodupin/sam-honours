@@ -5,6 +5,9 @@
     info = get_info("plants_plt", "solanaceae")      # one subgroup
     everything = get_all()                            # {group: {subgroup: info}} from config.yaml
 
+    P = params(groups="all", overwrite=False, workers=32)  # defaults; flags override them
+    ALL = get_all(P.groups)                                # when run as a script (--help)
+
 Scripts and notebooks (one level below the repo root) put the root on the path first, from
 the script's own location, so they run the same from the repo root or from their own folder:
 
@@ -83,18 +86,92 @@ def get_info(group: str, subgroup: str) -> dict:
     }
 
 
-def get_all(groups: list[str] | None = None) -> dict:
-    """{group: {subgroup: get_info(...)}} for every subgroup listed in config.yaml
-    (or only the groups named in `groups`)."""
+def get_all(groups: str | list[str] | None = None) -> dict:
+    """{group: {subgroup: get_info(...)}} for the subgroups named in `groups`:
+
+        None or "all"                -> every subgroup listed under groups: in config.yaml
+        ["plants_plt"]               -> every listed subgroup of that group
+        ["plants_plt/poaceae", ...]  -> those subgroups (need not be listed in config.yaml)
+
+    Names can be mixed, and a single string may hold several, separated by commas.
+    """
     listed = CONFIG["groups"]
-    unknown = set(groups or []) - set(listed)
-    if unknown:
-        raise KeyError(f"Groups not in config.yaml: {sorted(unknown)}")
-    return {
-        g: {s: get_info(g, s) for s in subs}
-        for g, subs in listed.items()
-        if groups is None or g in groups
-    }
+    if groups is None or groups == "all" or groups == ["all"]:
+        groups = list(listed)
+    if isinstance(groups, str):
+        groups = [groups]
+    names = [n.strip() for item in groups for n in str(item).split(",") if n.strip()]
+    out: dict = {}
+    for name in names:
+        if "/" in name:
+            g, s = name.split("/", 1)
+            subs = [s]
+        elif name in listed:
+            g, subs = name, listed[name]
+        else:
+            raise KeyError(
+                f"{name!r}: not a group in config.yaml ({sorted(listed)}); "
+                "name a single subgroup as group/subgroup"
+            )
+        for s in subs:
+            if not (ROOT / g / s).is_dir():  # a typo, or a subgroup not set up here yet
+                log(f"note: {g}/{s} has no folder at {ROOT / g / s}")
+            out.setdefault(g, {})[s] = get_info(g, s)
+    return out
+
+
+def params(**defaults):
+    """Run-control settings for a notebook/script: the defaults given here, overridden by
+    command-line flags when the .py is run as a script. In a notebook the defaults are used
+    as written (edit them in the cell).
+
+        P = params(groups="all", overwrite=False, workers=32)
+        ALL = get_all(P.groups)
+
+        python notebooks/05_igr_rates.py --groups plants_plt/poaceae --overwrite --workers 16
+        python notebooks/05_igr_rates.py --help
+
+    The flag type follows the default: True/False -> --name / --no-name; groups -> one or more
+    names for get_all(); int, float, str -> a value. Only for settings that do not change the
+    results (which subgroups, overwrite, workers); settings that do are constants recorded in
+    run.json.
+    """
+    import argparse
+    import sys
+
+    script = Path(sys.argv[0]).name if sys.argv and sys.argv[0] else "script"
+    parser = argparse.ArgumentParser(
+        prog=script,
+        description="Run-control settings (defaults as set in the script).",
+        allow_abbrev=False,  # a typo like --worker is an error, not --workers
+    )
+    for name, default in defaults.items():
+        flag = "--" + name.replace("_", "-")
+        if isinstance(default, bool):
+            parser.add_argument(
+                flag,
+                action=argparse.BooleanOptionalAction,
+                default=default,
+                help="(default: %(default)s)",
+            )
+        elif name == "groups":
+            parser.add_argument(
+                flag,
+                nargs="+",
+                default=default,
+                metavar="NAME",
+                help="'all', a group (plants_plt) or subgroups (plants_plt/poaceae)"
+                " (default: %(default)s)",
+            )
+        else:
+            parser.add_argument(
+                flag, type=type(default), default=default, help="(default: %(default)s)"
+            )
+    # in a notebook, sys.argv holds the kernel's own arguments, not ours
+    argv = [] if "ipykernel" in sys.modules else sys.argv[1:]
+    args = parser.parse_args(argv)
+    log("settings: " + ", ".join(f"{k}={v}" for k, v in vars(args).items()))
+    return args
 
 
 def excluded_pairs(info: dict, listed=None) -> set[str]:

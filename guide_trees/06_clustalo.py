@@ -18,14 +18,19 @@ from project import (
     excluded_pairs,
     get_all,
     log,
+    params,
     tool,
     update_run_json,
 )
 
 # %%
-ALL = get_all()
-OVERWRITE = False  # True re-aligns every gene pair and allows changing the settings of an existing run
-WORKERS = 32  # one gene pair per worker, Clustal Omega with 1 thread each
+# run control; as a script: --groups plants_plt/poaceae --overwrite --workers 16 (see --help)
+#   overwrite: re-align every gene pair and allow changing the settings of an existing run
+#   workers: one gene pair per worker, Clustal Omega with 1 thread each
+P = params(groups="all", overwrite=False, workers=32)
+ALL = get_all(P.groups)
+OVERWRITE = P.overwrite
+WORKERS = P.workers
 
 CLUSTALO = tool("clustalo")
 if shutil.which(CLUSTALO) is None:

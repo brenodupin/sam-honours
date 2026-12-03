@@ -19,12 +19,16 @@ from project import (
     apply_gene_synonyms,
     get_all,
     log,
+    params,
     reverse_gene_pair,
     update_run_json,
 )
 
 # %%
-ALL = get_all()  # needs >= 2 subgroups of a group that have run 02_gene_pairs
+# run control; as a script: --groups plants_plt (see --help)
+# needs >= 2 subgroups of a group that have run 02_gene_pairs
+P = params(groups="all")
+ALL = get_all(P.groups)
 
 # Is IGR length more conserved between families when the IGR is divergent? (after He et al. 2010,
 # Genetics 185: 695, who compared A. thaliana and A. lyrata upstream regions). For every pair of

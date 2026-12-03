@@ -23,14 +23,19 @@ from project import (
     excluded_pairs,
     get_all,
     log,
+    params,
     tool,
     update_run_json,
 )
 
 # %%
-ALL = get_all()
-OVERWRITE = False  # True re-aligns every gene pair and allows changing the settings of an existing run
-WORKERS = max(1, os.cpu_count() - 2)  # PRANK is single-threaded: one job per core
+# run control; as a script: --groups plants_plt/poaceae --overwrite --workers 16 (see --help)
+#   overwrite: re-align every gene pair and allow changing the settings of an existing run
+#   workers: PRANK is single-threaded, one job per core
+P = params(groups="all", overwrite=False, workers=max(1, os.cpu_count() - 2))
+ALL = get_all(P.groups)
+OVERWRITE = P.overwrite
+WORKERS = P.workers
 
 # Guide trees whose scale was never fitted (scale 1, no scale_source) are refused: PRANK would
 # read their branch lengths as CDS rates, ~15x too short for IGRs. True lets them through on purpose.

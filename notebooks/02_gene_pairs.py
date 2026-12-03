@@ -10,12 +10,12 @@ from Bio import SeqIO
 # project.py is in the repo root, one level up from this file (or from the notebook's folder)
 _here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
 sys.path.insert(0, str(_here.parent))
-from project import apply_gene_synonyms, get_all, get_info, log
+from project import apply_gene_synonyms, get_all, log, params
 
 # %%
-ALL = {"plants_plt": {"brassicaceae": get_info("plants_plt", "brassicaceae")}}
-# ALL = get_all()  # or get_all(["plants_plt"])
-# ALL = {"plants_plt": {"solanaceae": get_info("plants_plt", "solanaceae")}}
+# run control; as a script: --groups plants_plt/poaceae (see --help)
+P = params(groups=["plants_plt/brassicaceae"])
+ALL = get_all(P.groups)
 
 for g, subs in ALL.items():
     print(f"{g}: {list(subs)}")

@@ -13,17 +13,19 @@ from ete4 import Tree
 # project.py is in the repo root, one level up from this file (or from the notebook's folder)
 _here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
 sys.path.insert(0, str(_here.parent))
-from project import check_run_settings, get_all, log, tool, update_run_json
+from project import check_run_settings, get_all, log, params, tool, update_run_json
 
 # %%
-ALL = get_all(["plants_plt"])
-# ALL = {"plants_plt": {"solanaceae": get_info("plants_plt", "solanaceae")}}
-OVERWRITE = False  # True reruns IQ-TREE from scratch and allows changing the settings of an existing run
+# run control; as a script: --groups plants_plt/poaceae --overwrite --workers 16 (see --help)
+#   overwrite: rerun IQ-TREE from scratch and allow changing the settings of an existing run
+#   workers: most threads IQ-TREE may use (with THREADS = "AUTO")
+P = params(groups=["plants_plt"], overwrite=False, workers=32)
+ALL = get_all(P.groups)
+OVERWRITE = P.overwrite
 
 THREADS = "AUTO"  # IQ-TREE picks the best number of threads ...
-THREADS_MAX = (
-    32  # ... up to this many (only used with "AUTO"; or set THREADS to a number)
-)
+# ... up to this many (only used with "AUTO"; or set THREADS to a number)
+THREADS_MAX = P.workers
 MODEL = "MFP+MERGE"  # ModelFinder per partition, merging similar partitions
 RCLUSTER = 10  # % of partition pairs examined while merging (keeps MERGE fast)
 UFBOOT = 1000  # ultrafast bootstrap replicates

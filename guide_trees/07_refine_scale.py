@@ -20,18 +20,22 @@ from project import (
     excluded_pairs,
     get_all,
     log,
+    params,
     tool,
     update_run_json,
 )
 
 # %%
-ALL = get_all(["plants_plt"])
-# ALL = {"plants_plt": {"solanaceae": get_info("plants_plt", "solanaceae")}}
-OVERWRITE = False  # True reruns every fit and allows changing the settings of an existing estimate
+# run control; as a script: --groups plants_plt/poaceae --overwrite --workers 16 (see --help)
+#   overwrite: rerun every fit and allow changing the settings of an existing estimate
+#   workers: IQ-TREE runs in parallel, one thread each
+P = params(groups=["plants_plt"], overwrite=False, workers=32)
+ALL = get_all(P.groups)
+OVERWRITE = P.overwrite
+WORKERS = P.workers
 
 ALN_PATTERN = "gp_{gp}_aligned.fasta"
 MODEL = "GTR+F+G4"  # one fixed model for every gene pair, so the scales are comparable
-WORKERS = 32  # IQ-TREE runs in parallel, one thread each
 SEED = 12345
 MIN_VARIABLE_SITES = 10  # gene pairs with fewer variable columns are kept in the table but left out of the summary
 

@@ -84,7 +84,8 @@ then read by `notebooks/03_prank`.
 - Each `run.json` records the run names it was built on, so any guide tree (and the PRANK
   alignment that used it) traces back to the CDS settings.
 - Settings stay as constants in each notebook and are recorded in `run.json`; changing them
-  for an existing run name stops with an error unless `OVERWRITE = True`.
+  for an existing run name stops with an error unless the step is run with `--overwrite`
+  (or `overwrite=True` in its `params()` cell).
 
 ## Notes
 
