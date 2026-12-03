@@ -74,7 +74,7 @@ jupytext --sync notebooks/*.py guide_trees/*.py   # after cloning or pulling: (r
   flags for the run-control settings (`--help` lists them and their defaults):
   ```bash
   mkdir -p logs
-  nohup python -u notebooks/05_igr_rates.py --group plants_plt/poaceae --workers 16 \
+  nohup python -u notebooks/05_igr_rates.py --groups plants_plt/poaceae --workers 16 \
       > logs/05_igr_rates_poaceae.log 2>&1 &
   ```
   Shell lines (`!grep ...`) are comments in the script, so they are skipped.
@@ -92,12 +92,12 @@ ALL = get_all(P.groups)
 ```
 
 ```bash
-python notebooks/05_igr_rates.py --group plants_plt/poaceae plants_plt/solanaceae --overwrite
-python notebooks/05_igr_rates.py --group plants_plt --workers 8   # every listed plants_plt subgroup
+python notebooks/05_igr_rates.py --groups plants_plt/poaceae plants_plt/solanaceae --overwrite
+python notebooks/05_igr_rates.py --groups plants_plt --workers 8   # every listed plants_plt subgroup
 python notebooks/05_igr_rates.py --help
 ```
 
-`--group` takes `all`, a group from `config.yaml`, or single subgroups as `group/subgroup`.
+`--groups` takes `all`, a group from `config.yaml`, or single subgroups as `group/subgroup`.
 Settings that change the results (models, thresholds, seeds) stay as constants in the notebook
 and are recorded in `run.json`.
 - Commit the `.py` files. Outputs (tables, plots) stay in your local `.ipynb`; results that
@@ -173,7 +173,7 @@ side by side (e.g. PRANK with different flags) and to trace any output back to i
 
 ```bash
 python status.py                              # every subgroup in config.yaml
-python status.py --group plants_plt/poaceae  # some (same names as the steps' --group)
+python status.py --groups plants_plt/poaceae  # some (same names as the steps' --groups)
 python status.py --long                       # one line per step, with run names and errors
 python status.py --all                        # also run folders other than the configured ones
 ```

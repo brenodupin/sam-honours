@@ -1,7 +1,7 @@
 """Where every subgroup is in the pipeline, read from the run.json files (nothing is changed).
 
     python status.py                              # every subgroup in config.yaml
-    python status.py --group plants_plt/poaceae  # some (same names as the steps' --group)
+    python status.py --groups plants_plt/poaceae  # some (same names as the steps' --groups)
     python status.py --long                       # one line per step: run name, dates, errors
     python status.py --all                        # also run folders other than the configured ones
 
@@ -226,7 +226,7 @@ def main() -> None:
         allow_abbrev=False,
     )
     parser.add_argument(
-        "--group",
+        "--groups",
         nargs="+",
         default="all",
         metavar="NAME",
