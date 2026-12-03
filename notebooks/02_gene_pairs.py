@@ -2,6 +2,7 @@
 import shutil
 import sys
 from collections import defaultdict
+from datetime import datetime
 from pathlib import Path
 
 import polars as pl
@@ -10,7 +11,15 @@ from Bio import SeqIO
 # project.py is in the repo root, one level up from this file (or from the notebook's folder)
 _here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
 sys.path.insert(0, str(_here.parent))
-from project import apply_gene_synonyms, get_all, log, params
+from project import (
+    apply_gene_synonyms,
+    end_run_log,
+    get_all,
+    log,
+    params,
+    start_run_log,
+    update_run_json,
+)
 
 # %%
 # run control; as a script: --groups plants_plt/poaceae (see --help)
@@ -26,10 +35,13 @@ for g, subs in ALL.items():
 # %%
 for g, subs in ALL.items():
     for subg, info in subs.items():
+        end_run_log()  # log() stops writing to the previous subgroup's run.log
         p, cfg = info["paths"], info["config"]
         if not p["atlas"].exists():
             log(f"{g}/{subg}: no {p['atlas'].name}, run 01 first; skipping")
             continue
+        # log() also -> gene_pairs/run.log; the run is recorded in gene_pairs/run.json
+        start_run_log(p["gene_pairs_dir"], p["gene_pairs_dir"] / "run.json")
 
         n_genomes_total = pl.read_csv(p["tsv"], separator="\t").height
         atlas = pl.read_csv(p["atlas"], separator="\t")
@@ -90,6 +102,19 @@ for g, subs in ALL.items():
             f" (n_genomes >= {min_genomes:g} of {n_genomes_total}, mean_len > {cfg['min_mean_len']})"
             f" | {flipped.height} in flipped"
         )
+        update_run_json(
+            p["gene_pairs_dir"] / "run.json",
+            step="02_gene_pairs",
+            status="tables_done",  # "complete" once the FASTAs below are written
+            date=f"{datetime.now():%Y-%m-%d %H:%M:%S}",
+            min_genomes=cfg["min_genomes"],
+            min_genome_frac=cfg["min_genome_frac"],
+            min_mean_len=cfg["min_mean_len"],
+            n_genomes=n_genomes_total,
+            n_gene_pairs=gene_pairs.height,
+            n_kept=filtered.height,
+            n_renamed_igrs=n_renamed,
+        )
 
 # %% [markdown]
 # ## One IGR FASTA per kept gene pair
@@ -97,9 +122,11 @@ for g, subs in ALL.items():
 # %%
 for g, subs in ALL.items():
     for subg, info in subs.items():
+        end_run_log()  # log() stops writing to the previous subgroup's run.log
         p = info["paths"]
         if not p["gene_pairs_filtered"].exists():
             continue
+        start_run_log(p["gene_pairs_dir"], p["gene_pairs_dir"] / "run.json")
 
         atlas, _ = apply_gene_synonyms(pl.read_csv(p["atlas"], separator="\t"))
         kept = pl.read_csv(p["gene_pairs_filtered"], separator="\t")[
@@ -143,6 +170,15 @@ for g, subs in ALL.items():
                 if missing
                 else ""
             )
+        )
+        update_run_json(
+            p["gene_pairs_dir"] / "run.json",
+            status="complete",
+            date=f"{datetime.now():%Y-%m-%d %H:%M:%S}",
+            n_fastas=len(records_by_gp),
+            n_igrs=n_found,
+            n_genomes_without_igr_fasta=len(missing),
+            genomes_without_igr_fasta_first10=missing[:10],
         )
 
 # %%

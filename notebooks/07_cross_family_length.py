@@ -17,10 +17,12 @@ from project import (
     ROOT,
     add_polarity,
     apply_gene_synonyms,
+    end_run_log,
     get_all,
     log,
     params,
     reverse_gene_pair,
+    start_run_log,
     update_run_json,
 )
 
@@ -265,6 +267,7 @@ log(
 )
 
 for g, subs in ALL.items():
+    end_run_log()  # log() stops writing to the previous group's run.log
     tables = {s: t for s, info in subs.items() if (t := family_table(info)) is not None}
     log(f"{g}: families with gene pairs: {list(tables)}")
     if len(tables) < 2:
@@ -279,6 +282,7 @@ for g, subs in ALL.items():
     }
     out_dir = ROOT / g / "cross_family" / run_name
     out_dir.mkdir(parents=True, exist_ok=True)
+    start_run_log(out_dir, out_dir / "run.json")  # log() also -> out_dir/run.log
 
     class_rows, test_rows, pair_rows, matched, flipped, excluded = (
         [],

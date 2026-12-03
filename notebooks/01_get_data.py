@@ -1,6 +1,7 @@
 # %%
 import shutil
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import dotenv
@@ -10,7 +11,7 @@ from Bio import Entrez
 # project.py is in the repo root, one level up from this file (or from the notebook's folder)
 _here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
 sys.path.insert(0, str(_here.parent))
-from project import get_all, log, params
+from project import end_run_log, get_all, log, params, start_run_log, update_run_json
 
 # %%
 dotenv.load_dotenv()
@@ -111,11 +112,14 @@ for g, subs in ALL.items():
     )
 
     for subg, info in subs.items():
+        end_run_log()  # log() stops writing to the previous subgroup's run.log
         p = info["paths"]
         keywords = info["config"].get("lineage_keywords")
         if not keywords:
             log(f"{g}/{subg}: no lineage_keywords in {p['yaml'].name}, skipping")
             continue
+        # log() also -> source/run.log; the run is recorded in source/run.json
+        start_run_log(p["source"], p["source"] / "run.json")
 
         excluded = (
             pl.read_csv(p["qc_excluded"], separator="\t")["AN"].to_list()
@@ -161,12 +165,15 @@ PER_GENOME = [
 
 for g, subs in ALL.items():
     for subg, info in subs.items():
+        end_run_log()  # log() stops writing to the previous subgroup's run.log
         p = info["paths"]
         if not p["tsv"].exists():
             log(f"{g}/{subg}: no {p['tsv'].name}, skipping")
             continue
+        start_run_log(p["source"], p["source"] / "run.json")
         ans = pl.read_csv(p["tsv"], separator="\t")["AN"].to_list()
 
+        n_missing = {}
         for key, pattern in PER_GENOME:
             dest_dir = p[key]
             dest_dir.mkdir(parents=True, exist_ok=True)
@@ -190,3 +197,16 @@ for g, subs in ALL.items():
                 )
                 + (f" | {len(stale)} stale files from removed ANs" if stale else "")
             )
+            n_missing[key] = len(missing)
+
+        update_run_json(
+            p["source"] / "run.json",
+            step="01_get_data",
+            status="complete",
+            date=f"{datetime.now():%Y-%m-%d %H:%M:%S}",
+            atlas_source=str(p["atlas_source"]),
+            lineage_keywords=info["config"].get("lineage_keywords"),
+            label_prefix=LABEL_PREFIX,
+            n_genomes=len(ans),
+            missing_files=n_missing,
+        )

@@ -13,7 +13,16 @@ from ete4 import Tree
 # project.py is in the repo root, one level up from this file (or from the notebook's folder)
 _here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
 sys.path.insert(0, str(_here.parent))
-from project import check_run_settings, get_all, log, params, tool, update_run_json
+from project import (
+    check_run_settings,
+    end_run_log,
+    get_all,
+    log,
+    params,
+    start_run_log,
+    tool,
+    update_run_json,
+)
 
 # %%
 # run control; as a script: --groups plants_plt/poaceae --overwrite --workers 16 (see --help)
@@ -136,6 +145,7 @@ def root_split(tree: Tree) -> frozenset[frozenset[str]]:
 # %%
 for g, subs in ALL.items():
     for subg, info in subs.items():
+        end_run_log()  # log() stops writing to the previous subgroup's run.log
         p = info["paths"]
         mafft_run, iqtree_run = info["runs"]["mafft"], info["runs"]["iqtree"]
         mafft_dir = p["species_tree"] / "mafft" / mafft_run
@@ -200,6 +210,7 @@ for g, subs in ALL.items():
         }
         check_run_settings(run_json, settings, OVERWRITE)
         run_dir.mkdir(parents=True, exist_ok=True)
+        start_run_log(run_dir, run_json)  # log() also -> run_dir/run.log
 
         partition_file = run_dir / "partitions.nex"
         cmd = [

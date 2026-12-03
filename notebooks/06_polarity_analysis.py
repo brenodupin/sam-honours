@@ -16,11 +16,13 @@ sys.path.insert(0, str(_here.parent))
 from project import (
     POLARITY,
     add_polarity,
+    end_run_log,
     excluded_pairs,
     get_all,
     log,
     params,
     reverse_gene_pair,
+    start_run_log,
     update_run_json,
 )
 
@@ -474,6 +476,7 @@ def fmt(df: pl.DataFrame) -> str:
 # %%
 for g, subs in ALL.items():
     for subg, info in subs.items():
+        end_run_log()  # log() stops writing to the previous subgroup's run.log
         p = info["paths"]
         aln_run = info["runs"][RUN_KEY]
         aln_dir = p["alignments"] / aln_run
@@ -484,6 +487,8 @@ for g, subs in ALL.items():
         if not (aln_dir / "metrics_by_pair.tsv").exists():
             log("  no metrics_by_pair.tsv, run 04_aln_analysis first; skipping")
             continue
+        # log() also -> polarity/run.log; 06 adds `polarity` to the alignment run's run.json
+        start_run_log(out_dir, run_json, owns_status=False)
         df, sources = load_table(info)
         metrics = [
             m for m in METRICS if m in df.columns and df[m].drop_nulls().len() > 0

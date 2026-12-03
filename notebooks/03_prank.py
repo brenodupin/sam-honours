@@ -20,10 +20,12 @@ _here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd
 sys.path.insert(0, str(_here.parent))
 from project import (
     check_run_settings,
+    end_run_log,
     excluded_pairs,
     get_all,
     log,
     params,
+    start_run_log,
     tool,
     update_run_json,
 )
@@ -111,6 +113,7 @@ def run_prank(
 # %%
 for g, subs in ALL.items():
     for subg, info in subs.items():
+        end_run_log()  # log() stops writing to the previous subgroup's run.log
         p, cfg = info["paths"], info["config"]
         prank_run, guide_run = info["runs"]["prank"], info["runs"]["guide_trees"]
         igr_dir = p["igr_by_pair"]
@@ -156,6 +159,7 @@ for g, subs in ALL.items():
             "excluded": sorted(exclude),
         }
         check_run_settings(run_json, settings, OVERWRITE)
+        start_run_log(run_dir, run_json)  # log() also -> run_dir/run.log
 
         # --- every gene pair needs a FASTA and a tree whose tips are exactly its sequence IDs
         gp_df = pl.read_csv(p["gene_pairs_filtered"], separator="\t")

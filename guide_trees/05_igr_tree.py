@@ -14,10 +14,12 @@ _here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd
 sys.path.insert(0, str(_here.parent))
 from project import (
     check_run_settings,
+    end_run_log,
     excluded_pairs,
     get_all,
     log,
     params,
+    start_run_log,
     update_run_json,
 )
 
@@ -63,6 +65,7 @@ def gene_pair_tree(subg_tree: Tree, ids_by_an: dict[str, list[str]]) -> Tree:
 # %%
 for g, subs in ALL.items():
     for subg, info in subs.items():
+        end_run_log()  # log() stops writing to the previous subgroup's run.log
         p, cfg = info["paths"], info["config"]
         iqtree_run, guide_run = info["runs"]["iqtree"], info["runs"]["guide_trees"]
         log(
@@ -103,6 +106,7 @@ for g, subs in ALL.items():
             "excluded": sorted(excluded_pairs(info)),
         }
         check_run_settings(run_json, settings, OVERWRITE)
+        start_run_log(run_dir, run_json)  # log() also -> run_dir/run.log
 
         # --- subgroup tree: AN tips, rooted, scaled
         subg_tree = Tree(src_tree_file.read_text(), parser=5)

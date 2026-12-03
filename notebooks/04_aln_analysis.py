@@ -12,7 +12,7 @@ import polars.selectors as cs
 # project.py is in the repo root, one level up from this file (or from the notebook's folder)
 _here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
 sys.path.insert(0, str(_here.parent))
-from project import get_all, log, params, update_run_json
+from project import end_run_log, get_all, log, params, start_run_log, update_run_json
 
 # %%
 # run control; as a script: --groups plants_plt/poaceae --workers 16 (see --help)
@@ -209,6 +209,7 @@ def process_one(gp, run_dir):
 # %%
 for g, subs in ALL.items():
     for subg, info in subs.items():
+        end_run_log()  # log() stops writing to the previous subgroup's run.log
         p = info["paths"]
         aln_run = info["runs"][RUN_KEY]
         run_dir = p["alignments"] / aln_run
@@ -223,6 +224,8 @@ for g, subs in ALL.items():
         if not run_json.exists():
             log(f"  no {run_json.relative_to(p['dir'])}, skipping")
             continue
+        # log() also -> run_dir/run.log; 04 adds `metrics` to the alignment run's run.json
+        start_run_log(run_dir, run_json, owns_status=False)
         aln_info = json.loads(run_json.read_text())
         if not str(aln_info.get("status", "")).startswith("complete"):
             log(

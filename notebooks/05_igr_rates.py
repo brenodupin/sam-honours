@@ -18,10 +18,12 @@ sys.path.insert(0, str(_here.parent))
 from project import (
     apply_gene_synonyms,
     check_run_settings,
+    end_run_log,
     excluded_pairs,
     get_all,
     log,
     params,
+    start_run_log,
     tool,
     update_run_json,
 )
@@ -225,6 +227,7 @@ def length_rates(info: dict, pairs: list[str], species_tree: Path) -> pl.DataFra
 # %%
 for g, subs in ALL.items():
     for subg, info in subs.items():
+        end_run_log()  # log() stops writing to the previous subgroup's run.log
         p = info["paths"]
         prank_run = info["runs"]["prank"]
         rates_run = info["runs"].get("igr_rates")
@@ -265,6 +268,7 @@ for g, subs in ALL.items():
             "excluded": sorted(exclude),
         }
         check_run_settings(run_json, settings, OVERWRITE)
+        start_run_log(out_dir, run_json)  # log() also -> out_dir/run.log
 
         # --- every gene pair needs an alignment and a guide tree with exactly the same IDs
         gp_df = pl.read_csv(p["gene_pairs_filtered"], separator="\t")

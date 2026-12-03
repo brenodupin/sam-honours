@@ -167,6 +167,23 @@ side by side (e.g. PRANK with different flags) and to trace any output back to i
 - Each step **refuses to start** unless the run it depends on has `status: complete`.
 - `notebooks/03_prank` refuses guide trees whose scale was never fitted, unless `ALLOW_UNSCALED = True`.
 
+### Logs and launch records
+
+While a step works on a subgroup, `log()` also appends to a `run.log` in that step's output
+folder (next to its `run.json`; `01_get_data` uses `source/`, `02_gene_pairs` uses
+`gene_pairs/`, `06` uses `alignments/<run>/polarity/`, `07` uses `<group>/cross_family/<run>/`).
+
+- Each launch starts with a header: date, step, notebook or script, host, the `params()`
+  settings, the git commit (and any uncommitted changes) and the command line.
+- The same is recorded in `run.json` under `launches.<step>`, so committed results say which
+  code produced them.
+- If a script stops with an error, the traceback goes to `run.log` and `run.json` gets
+  `status: failed` with the `error`. Ctrl-C or `kill <pid>` gives `status: interrupted`.
+  `04` and `06` only add a section to the alignment run's `run.json`, so their errors are
+  recorded under `launches.<step>` and the alignment run's own status is left alone.
+- In a notebook, errors are shown by Jupyter as usual and are not recorded.
+- `run.log` files are not tracked by git (`*.log`); `run.json` files are.
+
 ## Adding a subgroup
 
 1. Add it under `groups:` in `config.yaml`.

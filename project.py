@@ -8,6 +8,12 @@
     P = params(groups="all", overwrite=False, workers=32)  # defaults; flags override them
     ALL = get_all(P.groups)                                # when run as a script (--help)
 
+    for g, subs in ALL.items():
+        for subg, info in subs.items():
+            end_run_log()                    # log() stops writing to the last subgroup's run.log
+            ...                              # skip checks, check_run_settings(...)
+            start_run_log(run_dir, run_json) # log() -> run_dir/run.log; launch recorded in run.json
+
 Scripts and notebooks (one level below the repo root) put the root on the path first, from
 the script's own location, so they run the same from the repo root or from their own folder:
 
@@ -16,6 +22,13 @@ the script's own location, so they run the same from the repo root or from their
 """
 
 import json
+import os
+import platform
+import signal
+import subprocess
+import sys
+import threading
+import traceback
 from datetime import datetime
 from pathlib import Path
 
@@ -137,7 +150,6 @@ def params(**defaults):
     run.json.
     """
     import argparse
-    import sys
 
     script = Path(sys.argv[0]).name if sys.argv and sys.argv[0] else "script"
     parser = argparse.ArgumentParser(
@@ -170,6 +182,8 @@ def params(**defaults):
     # in a notebook, sys.argv holds the kernel's own arguments, not ours
     argv = [] if "ipykernel" in sys.modules else sys.argv[1:]
     args = parser.parse_args(argv)
+    _RUN["settings"] = vars(args)
+    _RUN["launch"] += 1  # the next start_run_log() writes a fresh header
     log("settings: " + ", ".join(f"{k}={v}" for k, v in vars(args).items()))
     return args
 
@@ -283,9 +297,185 @@ def apply_gene_synonyms(atlas, col: str = "gene_pair"):
     return atlas.with_columns(new), int((new != old).sum())
 
 
+# ------------------------------------------------------------------ logs and run records
+# log() prints, and while a run is active (start_run_log) also appends to <run folder>/run.log.
+# Each launch writes a header there (date, step, host, settings, git commit) and records the
+# same in run.json under launches.<step>. If a script dies with an error, the traceback goes to
+# run.log and run.json gets status "failed" (or "interrupted" for Ctrl-C / kill).
+_RUN = {
+    "log": None,  # Path of the active run.log, or None
+    "run_json": None,  # run.json of the active run, or None
+    "owns_status": False,  # the active step owns run.json's status (False: 04, 06)
+    "step": None,
+    "settings": {},  # from params()
+    "launch": 0,  # bumped by params(): a new launch writes a new header
+    "headers": set(),  # (run.log, launch) pairs that already have their header
+}
+_LOG_LOCK = threading.Lock()
+_GIT: dict | None = None
+
+
 def log(msg: str) -> None:
-    """Print a timestamped message."""
-    print(f"[{datetime.now():%Y-%m-%d %H:%M:%S}] {msg}")
+    """Print a timestamped message (and append it to the active run.log)."""
+    line = f"[{datetime.now():%Y-%m-%d %H:%M:%S}] {msg}"
+    print(line)
+    if _RUN["log"] is not None:
+        with _LOG_LOCK, open(_RUN["log"], "a") as fh:
+            fh.write(line + "\n")
+
+
+def _step_name() -> tuple[str, str]:
+    """(step name, 'script' or 'notebook'), e.g. ('05_igr_rates', 'script')."""
+    if "ipykernel" in sys.modules:
+        main = sys.modules.get("__main__")
+        # VS Code and JupyterLab expose the notebook's path in different ways
+        nb = getattr(main, "__vsc_ipynb_file__", None) or os.environ.get(
+            "JPY_SESSION_NAME"
+        )
+        return (Path(nb).stem if nb else "notebook"), "notebook"
+    return (Path(sys.argv[0]).stem if sys.argv and sys.argv[0] else "python"), "script"
+
+
+def git_info() -> dict:
+    """Commit of the repo and whether tracked files had uncommitted changes (cached)."""
+    global _GIT
+    if _GIT is None:
+
+        def git(*args: str) -> str:
+            res = subprocess.run(
+                ["git", "-C", str(ROOT), *args],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            if res.returncode != 0:
+                raise RuntimeError(res.stderr.strip())
+            return res.stdout.rstrip()  # rstrip: status lines start with a space
+
+        try:
+            changed = [
+                line[3:]
+                for line in git(
+                    "status", "--porcelain", "--untracked-files=no"
+                ).splitlines()
+            ]
+            _GIT = {
+                "commit": git("rev-parse", "--short", "HEAD"),
+                "branch": git("rev-parse", "--abbrev-ref", "HEAD"),
+                "dirty": bool(changed),
+                "changed_files": changed,
+            }
+        except (OSError, RuntimeError, subprocess.SubprocessError):
+            _GIT = {"commit": "unknown"}
+    return _GIT
+
+
+def start_run_log(
+    run_dir: Path, run_json: Path | None = None, owns_status: bool = True
+):
+    """Send log() to <run_dir>/run.log from now on, and record this launch.
+
+    Call it once a step has decided to run a subgroup (after its skip checks and
+    check_run_settings), and call end_run_log() at the top of the loop over subgroups.
+    run_json: the run.json to record the launch in (launches.<step>: date, host, settings, git).
+    owns_status: the step owns that run.json's status, so a crash sets status "failed". False
+    for steps that only add a section to another step's run.json (04, 06).
+    """
+    end_run_log()
+    run_dir.mkdir(parents=True, exist_ok=True)
+    step, mode = _step_name()
+    _RUN.update(log=run_dir / "run.log", step=step)
+    git = git_info()
+    now = f"{datetime.now():%Y-%m-%d %H:%M:%S}"
+
+    key = (_RUN["log"], _RUN["launch"])
+    if key not in _RUN["headers"]:
+        _RUN["headers"].add(key)
+        if git.get("commit", "unknown") == "unknown":
+            git_line = "unknown (not a git repository, or git not found)"
+        else:
+            git_line = f"{git['commit']} ({git['branch']})"
+            if git["dirty"]:
+                files = git["changed_files"]
+                more = f" and {len(files) - 5} more" if len(files) > 5 else ""
+                git_line += f", uncommitted changes: {', '.join(files[:5])}{more}"
+        settings = ", ".join(f"{k}={v}" for k, v in _RUN["settings"].items())
+        command = " ".join(sys.argv) if mode == "script" else "(notebook)"
+        try:
+            where = str(run_dir.resolve().relative_to(ROOT))
+        except ValueError:
+            where = str(run_dir)
+        header = [
+            "=" * 90,
+            f"{now} | {step} ({mode}) | {where} | host {platform.node()}",
+            f"settings: {settings or '(none)'}",
+            f"git: {git_line}",
+            f"command: {command}",
+            "=" * 90,
+        ]
+        with _LOG_LOCK, open(_RUN["log"], "a") as fh:
+            fh.write("\n".join(header) + "\n")
+
+    if run_json is not None:
+        info = json.loads(run_json.read_text()) if run_json.exists() else {}
+        if owns_status:
+            info.pop("error", None)  # from an earlier failed launch
+        info.setdefault("launches", {})[step] = {
+            "date": now,
+            "mode": mode,
+            "host": platform.node(),
+            "settings": _RUN["settings"],
+            "git": git,
+        }
+        run_json.write_text(json.dumps(info, indent=2))
+    _RUN.update(run_json=run_json, owns_status=owns_status and run_json is not None)
+
+
+def end_run_log() -> None:
+    """Stop writing to the active run.log (log() only prints again)."""
+    _RUN.update(log=None, run_json=None, owns_status=False)
+
+
+def _record_failure(exc_type, exc, tb) -> None:
+    """sys.excepthook: traceback into run.log, failed/interrupted into run.json."""
+    try:
+        interrupted = issubclass(exc_type, KeyboardInterrupt)
+        error = f"{exc_type.__name__}: {exc}"
+        now = f"{datetime.now():%Y-%m-%d %H:%M:%S}"
+        if _RUN["log"] is not None:
+            text = "".join(traceback.format_exception(exc_type, exc, tb))
+            with _LOG_LOCK, open(_RUN["log"], "a") as fh:
+                fh.write(
+                    f"[{now}] {'INTERRUPTED' if interrupted else 'FAILED'}\n{text}"
+                )
+        run_json = _RUN["run_json"]
+        if run_json is not None and run_json.exists():
+            info = json.loads(run_json.read_text())
+            launch = info.setdefault("launches", {}).setdefault(_RUN["step"], {})
+            launch.update(error=error, failed_at=now)
+            if _RUN["owns_status"]:
+                info.update(
+                    status="interrupted" if interrupted else "failed", error=error
+                )
+            run_json.write_text(json.dumps(info, indent=2))
+    finally:
+        sys.__excepthook__(exc_type, exc, tb)
+
+
+# scripts only: in a notebook, Jupyter shows errors itself and this hook is not called
+sys.excepthook = _record_failure
+
+
+def _sigterm(signum, frame):
+    raise KeyboardInterrupt(f"stopped by signal {signum} (kill)")
+
+
+# `kill <pid>` (SIGTERM) on a nohup run is recorded like Ctrl-C, as "interrupted"
+if (
+    "ipykernel" not in sys.modules
+    and threading.current_thread() is threading.main_thread()
+):
+    signal.signal(signal.SIGTERM, _sigterm)
 
 
 def update_run_json(run_json: Path, **fields) -> dict:

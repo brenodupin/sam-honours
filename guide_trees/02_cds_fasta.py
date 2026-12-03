@@ -11,7 +11,15 @@ from Bio.Seq import reverse_complement
 # project.py is in the repo root, one level up from this file (or from the notebook's folder)
 _here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
 sys.path.insert(0, str(_here.parent))
-from project import check_run_settings, get_all, log, params, update_run_json
+from project import (
+    check_run_settings,
+    end_run_log,
+    get_all,
+    log,
+    params,
+    start_run_log,
+    update_run_json,
+)
 
 # %%
 # run control; as a script: --groups plants_plt/poaceae --overwrite (see --help)
@@ -85,6 +93,7 @@ def choose_copy(
 # %%
 for g, subs in ALL.items():
     for subg, info in subs.items():
+        end_run_log()  # log() stops writing to the previous subgroup's run.log
         p = info["paths"]
         cds_run = info["runs"]["cds"]
         run_dir = p["species_tree"] / "cds" / cds_run
@@ -101,6 +110,7 @@ for g, subs in ALL.items():
 
         settings = {"coverage_min": COVERAGE_MIN, "min_rel_len": MIN_REL_LEN}
         check_run_settings(run_json, settings, OVERWRITE)
+        start_run_log(run_dir, run_json)  # log() also -> run_dir/run.log
 
         tsv = pl.read_csv(p["tsv"], separator="\t")
         all_ans = tsv["AN"].to_list()

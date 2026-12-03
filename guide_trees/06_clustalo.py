@@ -15,10 +15,12 @@ _here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd
 sys.path.insert(0, str(_here.parent))
 from project import (
     check_run_settings,
+    end_run_log,
     excluded_pairs,
     get_all,
     log,
     params,
+    start_run_log,
     tool,
     update_run_json,
 )
@@ -90,6 +92,7 @@ def run_clustalo(
 # %%
 for g, subs in ALL.items():
     for subg, info in subs.items():
+        end_run_log()  # log() stops writing to the previous subgroup's run.log
         p = info["paths"]
         clustalo_run = info["runs"]["clustalo"]
         igr_dir = p["igr_by_pair"]
@@ -114,6 +117,7 @@ for g, subs in ALL.items():
             "excluded": sorted(excluded_pairs(info)),
         }
         check_run_settings(run_json, settings, OVERWRITE)
+        start_run_log(run_dir, run_json)  # log() also -> run_dir/run.log
 
         # --- every kept gene pair needs an input FASTA with at least 2 sequences
         gp_df = pl.read_csv(p["gene_pairs_filtered"], separator="\t")

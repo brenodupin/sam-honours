@@ -17,10 +17,12 @@ _here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd
 sys.path.insert(0, str(_here.parent))
 from project import (
     check_run_settings,
+    end_run_log,
     excluded_pairs,
     get_all,
     log,
     params,
+    start_run_log,
     tool,
     update_run_json,
 )
@@ -113,6 +115,7 @@ def weighted_median(values: np.ndarray, weights: np.ndarray) -> float:
 # %%
 for g, subs in ALL.items():
     for subg, info in subs.items():
+        end_run_log()  # log() stops writing to the previous subgroup's run.log
         p = info["paths"]
         guide_run, aln_run = info["runs"]["guide_trees"], info["runs"]["clustalo"]
         tree_run_dir = p["guide_trees"] / guide_run
@@ -141,6 +144,7 @@ for g, subs in ALL.items():
         }
         check_run_settings(run_json, settings, OVERWRITE)
         out_dir.mkdir(parents=True, exist_ok=True)
+        start_run_log(out_dir, run_json)  # log() also -> out_dir/run.log
 
         # --- pass 1: every gene pair with a tree needs an alignment with exactly the same IGR IDs
         tree_files = sorted(tree_run_dir.glob("gp_*.nwk"))

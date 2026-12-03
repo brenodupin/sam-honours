@@ -13,7 +13,16 @@ from Bio import SeqIO
 # project.py is in the repo root, one level up from this file (or from the notebook's folder)
 _here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
 sys.path.insert(0, str(_here.parent))
-from project import check_run_settings, get_all, log, params, tool, update_run_json
+from project import (
+    check_run_settings,
+    end_run_log,
+    get_all,
+    log,
+    params,
+    start_run_log,
+    tool,
+    update_run_json,
+)
 
 # %%
 # run control; as a script: --groups plants_plt/poaceae --overwrite (see --help)
@@ -122,6 +131,7 @@ def check_alignment(
 # %%
 for g, subs in ALL.items():
     for subg, info in subs.items():
+        end_run_log()  # log() stops writing to the previous subgroup's run.log
         p = info["paths"]
         cds_run, mafft_run = info["runs"]["cds"], info["runs"]["mafft"]
         cds_dir = p["species_tree"] / "cds" / cds_run
@@ -144,6 +154,7 @@ for g, subs in ALL.items():
         settings = {"cds_run_name": cds_run, "mode": MODE, "mafft_args": MAFFT_ARGS}
         check_run_settings(run_json, settings, OVERWRITE)
         aln_dir.mkdir(parents=True, exist_ok=True)
+        start_run_log(run_dir, run_json)  # log() also -> run_dir/run.log
 
         # --- genes and expected sequences come from the QC table, not from the folder contents
         qc = pl.read_csv(qc_file, separator="\t", infer_schema_length=0)
