@@ -12,6 +12,9 @@ scripts/
 # notebooks are tracked as paired .py scripts (jupytext.toml); the .ipynb copies stay local
 *.ipynb
 
+# added by VSCode
+.vscode/
+
 # --- copied from the source atlas (re-created by 01_get_data)
 *.gdict
 *_lineage.tsv
