@@ -45,3 +45,6 @@ scripts/
 **/alignments/*/_stale/
 **/alignments/*/tmp/
 **/alignments/*/metrics_by_seq.tsv
+
+# leftover data
+plants_plt/fabaceae/gene_pairs/igr_by_pair_unfiltered/
