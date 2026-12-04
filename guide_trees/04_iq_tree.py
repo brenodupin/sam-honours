@@ -29,11 +29,11 @@ from project import (
 #   overwrite: rerun IQ-TREE from scratch and allow changing the settings of an existing run
 #   workers: most threads IQ-TREE may use (with THREADS = "AUTO")
 #P = params(groups=["plants_plt"], overwrite=False, workers=32)
-P = params(groups=["plants_plt/solanaceae", "plants_plt/brassicaceae", "plants_plt/fabaceae"], workers=28)
+P = params(groups=["plants_plt/solanaceae", "plants_plt/brassicaceae", "plants_plt/fabaceae"], overwrite=False, workers=28)
 ALL = get_all(P.groups)
 OVERWRITE = P.overwrite
 
-THREADS = P.workers
+THREADS = P.workers # fixed thread count (or "AUTO": IQ-TREE picks, up to THREADS_MAX)
 # ... up to this many (only used with "AUTO"; or set THREADS to a number)
 THREADS_MAX = P.workers
 MODEL = "MFP+MERGE"  # ModelFinder per partition, merging similar partitions
