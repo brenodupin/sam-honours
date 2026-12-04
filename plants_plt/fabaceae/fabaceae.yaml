@@ -1,0 +1,25 @@
+lineage_keywords: [Fabaceae]
+# guide_trees/04_iq_tree: root the species tree on these ANs (they must form a clade)
+# Cercidoideae, sister to the rest of Fabaceae in most plastome analyses
+outgroup:
+  - MN413506.1    # Bauhinia blakeana
+  - MT176420.1    # Bauhinia variegata var. variegata
+  - MZ128523.1    # Cercis chinensis
+  - MZ934751.1    # Cercis gigantea (nom. inval.)
+  - NC_036761.1   # Adenolobus garipensis
+  - NC_036762.1   # Cercis glabra
+  - NC_037761.1   # Barklya syringifolia
+  - NC_037762.1   # Bauhinia brachycarpa
+  - NC_037763.1   # Griffonia simplicifolia
+  - NC_037764.1   # Bauhinia binata
+  - NC_037765.1   # Piliostigma thonningii
+  - NC_037766.1   # Schnella trichosepala
+  - NC_037767.1   # Tylosema fassoglense
+  - NC_037768.1   # Lysiphyllum hookeri
+  - NC_046396.1   # Cercis canadensis
+  - NC_061218.1   # Bauhinia purpurea
+  - NC_064365.1   # Bauhinia racemosa
+  - NC_067756.1   # Tylosema esculentum
+
+guide_tree_scale: 1
+guide_tree_scale_source: ""

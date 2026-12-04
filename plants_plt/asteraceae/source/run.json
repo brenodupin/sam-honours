@@ -1,0 +1,43 @@
+{
+  "launches": {
+    "01_get_data": {
+      "date": "2026-12-04 13:28:00",
+      "mode": "notebook",
+      "host": "ubuntu-3025.biology.uwo.ca",
+      "settings": {
+        "groups": "all"
+      },
+      "git": {
+        "commit": "2196999",
+        "branch": "master",
+        "dirty": true,
+        "changed_files": [
+          "config.yaml",
+          "plants_plt/poaceae/poaceae_summary_atlas.tsv",
+          "plants_plt/solanaceae/gene_pairs/gene_pairs.tsv",
+          "plants_plt/solanaceae/gene_pairs/gene_pairs_filtered.tsv",
+          "plants_plt/solanaceae/gene_pairs/gene_pairs_flipped.tsv",
+          "plants_plt/solanaceae/solanaceae.tsv",
+          "plants_plt/solanaceae/solanaceae.yaml",
+          "plants_plt/solanaceae/solanaceae_summary_atlas.tsv",
+          "plants_plt/solanaceae/species_tree/cds/v2/label_qc.tsv",
+          "plants_plt/solanaceae/species_tree/cds/v2/run.json"
+        ]
+      }
+    }
+  },
+  "step": "01_get_data",
+  "status": "complete",
+  "date": "2026-12-04 13:28:28",
+  "atlas_source": "/data/shared/organelle-igr/plants_plt",
+  "lineage_keywords": [
+    "Asteraceae"
+  ],
+  "label_prefix": "(?:PLT|MIT)-",
+  "n_genomes": 871,
+  "missing_files": {
+    "genomes": 0,
+    "gff3": 0,
+    "igr_by_genome": 0
+  }
+}

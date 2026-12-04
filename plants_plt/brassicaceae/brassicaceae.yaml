@@ -1,0 +1,20 @@
+# 01_get_data: keep genomes whose NCBI lineage contains any of these taxa
+lineage_keywords: [Brassicaceae]
+
+# guide_trees/04_iq_tree: root the species tree on these ANs (they must form a clade)
+outgroup:
+  - NC_009265.1   # Aethionema cordifolium
+  - NC_009266.1   # Aethionema grandiflorum
+  - NC_034367.1   # Aethionema arabicum
+  - NC_049587.1   # Aethionema saxatile
+
+exclude_pairs: []
+
+# guide-tree scale: pass 1 first (see step 6)
+#guide_tree_scale: 1
+#guide_tree_scale_source: ""
+#runs:
+#  guide_trees: v2_first_pass
+
+guide_tree_scale: 1
+guide_tree_scale_source: ""

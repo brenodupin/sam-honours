@@ -1,0 +1,43 @@
+{
+  "launches": {
+    "02_gene_pairs": {
+      "date": "2026-12-04 13:39:35",
+      "mode": "notebook",
+      "host": "ubuntu-3025.biology.uwo.ca",
+      "settings": {
+        "groups": "all"
+      },
+      "git": {
+        "commit": "978e860",
+        "branch": "master",
+        "dirty": true,
+        "changed_files": [
+          "config.yaml",
+          "notebooks/02_gene_pairs.py",
+          "plants_plt/poaceae/poaceae.tsv",
+          "plants_plt/solanaceae/gene_pairs/gene_pairs.tsv",
+          "plants_plt/solanaceae/gene_pairs/gene_pairs_filtered.tsv",
+          "plants_plt/solanaceae/gene_pairs/gene_pairs_flipped.tsv",
+          "plants_plt/solanaceae/solanaceae.tsv",
+          "plants_plt/solanaceae/solanaceae.yaml",
+          "plants_plt/solanaceae/species_tree/cds/v2/label_qc.tsv",
+          "plants_plt/solanaceae/species_tree/cds/v2/run.json"
+        ]
+      }
+    }
+  },
+  "step": "02_gene_pairs",
+  "status": "complete",
+  "date": "2026-12-04 13:39:36",
+  "min_genomes": 10,
+  "min_genome_frac": 0.05,
+  "min_mean_len": 50,
+  "n_genomes": 303,
+  "n_gene_pairs": 297,
+  "n_kept": 142,
+  "n_renamed_igrs": 58,
+  "n_fastas": 142,
+  "n_igrs": 35493,
+  "n_genomes_without_igr_fasta": 0,
+  "genomes_without_igr_fasta_first10": []
+}

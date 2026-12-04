@@ -1,0 +1,6 @@
+# 01_get_data: keep genomes whose NCBI lineage contains any of these taxa
+lineage_keywords: [Asteraceae]
+
+
+guide_tree_scale: 1
+guide_tree_scale_source: ""
