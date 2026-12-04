@@ -15,7 +15,7 @@ workers: 32
 
 # Subgroups get_all() returns; each needs a <subgroup>.yaml in its folder
 groups:
-  plants_plt: [solanaceae, poaceae, brassicaceae]
+  plants_plt: [solanaceae, poaceae, brassicaceae, fabaceae, asteraceae]
   #plants_plt: [brassicaceae]   # all: [solanaceae, poaceae, brassicaceae]
   #plants_mit: [solanaceae]
 
@@ -39,10 +39,10 @@ defaults:
 
 # Default run names; a subgroup's YAML can override any of them under `runs:`
 runs:
-  cds: v2
-  mafft: v2
-  iqtree: v2
-  guide_trees: v2_refined
-  clustalo: clustalo_v2
-  prank: prank_v2
-  igr_rates: rates_v1   # notebooks/05_igr_rates -> alignments/<prank run>/rates/<name>/
+  cds: thesis_v1
+  mafft: thesis_v1
+  iqtree: thesis_v1
+  guide_trees: thesis_v1_first_pass
+  clustalo: clustalo_thesis_v1
+  prank: prank_thesis_v1
+  igr_rates: rates_thesis_v1
