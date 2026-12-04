@@ -1,0 +1,46 @@
+{
+  "launches": {
+    "01_cds_tree": {
+      "date": "2026-12-04 14:12:32",
+      "mode": "notebook",
+      "host": "ubuntu-3025.biology.uwo.ca",
+      "settings": {
+        "groups": [
+          "plants_plt"
+        ],
+        "overwrite": false
+      },
+      "git": {
+        "commit": "73def75",
+        "branch": "master",
+        "dirty": true,
+        "changed_files": [
+          "notebooks/02_gene_pairs.py"
+        ]
+      }
+    }
+  },
+  "run_name": "thesis_v1",
+  "group": "plants_plt",
+  "subgroup": "poaceae",
+  "status": "gff3_done",
+  "date_gff3": "2026-12-04 14:12:45",
+  "label_synonyms": {
+    "PLT-LHBA": "PLT-PSBZ",
+    "PLT-IHBA": "PLT-PSBZ",
+    "PLT-YCF9": "PLT-PSBZ",
+    "PLT-PBF1": "PLT-PSBN",
+    "PLT-YCF6": "PLT-PETN",
+    "PLT-YCF10": "PLT-CEMA",
+    "PLT-YCF5": "PLT-CCSA",
+    "PLT-CLPP1": "PLT-CLPP"
+  },
+  "gene_types": [
+    "gene",
+    "pseudogene"
+  ],
+  "gdict": "plants_plt/plants_plt.gdict",
+  "gff3_dir": "source/gff3",
+  "n_ans": 1273,
+  "n_ans_without_gff3": 0
+}
