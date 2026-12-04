@@ -23,7 +23,8 @@ from project import (
 
 # %%
 # run control; as a script: --groups plants_plt/poaceae (see --help)
-P = params(groups=["plants_plt/brassicaceae"])
+#P = params(groups=["plants_plt/brassicaceae"])
+P = params(groups="all")
 ALL = get_all(P.groups)
 
 for g, subs in ALL.items():
@@ -180,7 +181,3 @@ for g, subs in ALL.items():
             n_genomes_without_igr_fasta=len(missing),
             genomes_without_igr_fasta_first10=missing[:10],
         )
-
-# %%
-# !grep -o -h -E "(^|_)(PSBG|LHBA|YCF9|YCF10|YCF5|YCF6)_" ../plants_plt/brassicaceae/gene_pairs/gene_pairs.tsv | sort | uniq -c
-# !grep -E "^(NDHJ_NDHK|NDHK_NDHC)_" ../plants_plt/brassicaceae/gene_pairs/gene_pairs.tsv | cut -f1-3
