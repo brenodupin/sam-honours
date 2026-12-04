@@ -24,6 +24,7 @@ from project import (
 #   overwrite: allow changing the settings of an existing cds run
 #   groups: plastid only (LABEL_SYNONYMS below are plastid labels)
 P = params(groups=["plants_plt"], overwrite=False)
+P = params(groups=["plants_plt/solanaceae", "plants_plt/brassicaceae", "plants_plt/fabaceae"], overwrite=False)
 ALL = get_all(P.groups)
 OVERWRITE = P.overwrite
 
@@ -50,6 +51,7 @@ LABEL_SYNONYMS = {
     "PLT-YCF10": "PLT-CEMA",
     "PLT-YCF5": "PLT-CCSA",
     "PLT-CLPP1": "PLT-CLPP",
+    "PLT-PSBG": "PLT-NDHK",
 }
 
 
@@ -98,6 +100,9 @@ def resolve_ancestor(
             return current, ftype, "no_gene_ancestor"
         current = nxt
 
+
+# %%
+pl.Config.set_tbl_rows(-1)
 
 # %%
 for g, subs in ALL.items():

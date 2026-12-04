@@ -27,7 +27,8 @@ from project import (
 # %%
 # run control; as a script: --groups plants_plt/poaceae --overwrite (see --help)
 #   overwrite: re-align every gene and allow changing the settings of an existing run
-P = params(groups=["plants_plt"], overwrite=False)
+#P = params(groups=["plants_plt"], overwrite=False)
+P = params(groups=["plants_plt/solanaceae", "plants_plt/brassicaceae", "plants_plt/fabaceae"], overwrite=False)
 ALL = get_all(P.groups)
 OVERWRITE = P.overwrite
 
