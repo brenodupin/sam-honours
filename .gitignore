@@ -18,8 +18,8 @@ scripts/
 # --- copied from the source atlas (re-created by 01_get_data)
 *.gdict
 *_lineage.tsv
-# group-level atlas only; subgroup atlases (plants_plt/solanaceae/..._summary_atlas.tsv) are kept
-/*/*_summary_atlas.tsv
+# all _summary_atlas.tsv should be ignored
+*_summary_atlas.tsv
 **/source/*
 !**/source/run.json
 **/gene_pairs/igr_by_pair/
