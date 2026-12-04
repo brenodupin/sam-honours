@@ -1,6 +1,22 @@
 # 01_get_data: keep genomes whose NCBI lineage contains any of these taxa
 lineage_keywords: [Asteraceae]
 
+# guide_trees/04_iq_tree: root the species tree on these ANs (they must form a clade)
+# Barnadesioideae, sister to all other Asteraceae
+outgroup:
+  - MH341582.1    # Barnadesia lehmannii
+  - NC_086793.1   # Barnadesia caryophylla
+  - NC_048450.1   # Doniophyton anomalum
+  - NC_050043.1   # Fulcaldea stuessyi
+  - NC_050158.1   # Chuquiraga oblongifolia
+  - NC_050159.1   # Chuquiraga oppositifolia
+  - NC_051500.1   # Chuquiraga rotundifolia
+  - NC_070298.1   # Chuquiraga jussieui
+  - NC_051501.1   # Schlechtendalia luzulifolia
+  - NC_081941.1   # Dasyphyllum popayanense
+  - NC_086794.1   # Archidasyphyllum diacanthoides
+
+exclude_pairs: []
 
 guide_tree_scale: 1
 guide_tree_scale_source: ""
