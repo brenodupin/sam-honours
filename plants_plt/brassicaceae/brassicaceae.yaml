@@ -8,7 +8,9 @@ outgroup:
   - NC_034367.1   # Aethionema arabicum
   - NC_049587.1   # Aethionema saxatile
 
-exclude_pairs: []
+exclude_pairs:
+  - RPS12_RPS7_?+   # trans-spliced rps12, polarity unresolved
+  - TV_RPS12_-?
 
 # guide-tree scale: pass 1 first (see step 6)
 #guide_tree_scale: 1

@@ -21,5 +21,9 @@ outgroup:
   - NC_064365.1   # Bauhinia racemosa
   - NC_067756.1   # Tylosema esculentum
 
+exclude_pairs:
+  - RPS12_RPS7_?+   # trans-spliced rps12, polarity unresolved
+  - TV_RPS12_-?
+
 guide_tree_scale: 1
 guide_tree_scale_source: ""
