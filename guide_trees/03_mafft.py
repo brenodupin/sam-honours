@@ -25,14 +25,16 @@ from project import (
 )
 
 # %%
-# run control; as a script: --groups plants_plt/poaceae --overwrite (see --help)
+# run control; as a script: --groups plants_plt/poaceae --overwrite --workers 16 (see --help)
 #   overwrite: re-align every gene and allow changing the settings of an existing run
-P = params(groups="all", overwrite=False)
+#   workers: MAFFT threads (--thread); speed only, so not a setting of the run
+P = params(groups="all", overwrite=False, workers=32)
 ALL = get_all(P.groups)
 OVERWRITE = P.overwrite
 
 MODE = "nt"  # "nt": plain nucleotide alignment ("codon" will be added later)
-MAFFT_ARGS = ["--auto", "--thread", "32"]   # or "-1" to let MAFFT use every core
+MAFFT_ARGS = ["--auto"]  # MAFFT picks the strategy; --thread comes from workers above
+THREADS = P.workers
 
 # thresholds for flagging, not for removing anything
 GAPPY_COL = (
@@ -60,7 +62,7 @@ def read_fasta(path: Path) -> dict[str, str]:
 
 def run_mafft(fasta_in: Path, aln_out: Path, log_file: Path) -> None:
     """Align one gene; write to a temporary file first so a crash never leaves a partial alignment."""
-    cmd = [MAFFT, *MAFFT_ARGS, str(fasta_in)]
+    cmd = [MAFFT, *MAFFT_ARGS, "--thread", str(THREADS), str(fasta_in)]
     tmp = aln_out.with_suffix(".tmp")
     with open(tmp, "w") as out, open(log_file, "a") as log_fh:
         log_fh.write(
@@ -198,6 +200,7 @@ for g, subs in ALL.items():
             date_started=f"{datetime.now():%Y-%m-%d %H:%M:%S}",
             date_finished=None,
             **settings,
+            mafft_threads=THREADS,
             cds_settings={
                 k: cds_info.get(k)
                 for k in ("coverage_min", "min_rel_len", "gene_synonyms", "label_synonyms", "gene_types")
