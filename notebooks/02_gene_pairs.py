@@ -12,6 +12,7 @@ from Bio import SeqIO
 _here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
 sys.path.insert(0, str(_here.parent))
 from project import (
+    POLARITY,
     apply_gene_synonyms,
     end_run_log,
     get_all,
@@ -50,6 +51,19 @@ for g, subs in ALL.items():
         atlas, n_renamed = apply_gene_synonyms(atlas, info["gene_synonyms"])
         if n_renamed:
             log(f"{g}/{subg}: {n_renamed} IGRs renamed with gene_synonyms")
+
+        # only IGRs with a known polarity (++, --, +-, -+); TIGRE marks an unresolved strand '?'
+        # (e.g. trans-spliced rps12), which has no polarity class
+        strands = pl.col("gene_pair").cast(pl.String).str.extract(r"_([^_]*)$")
+        known = strands.is_in(list(POLARITY)).fill_null(False)
+        unknown_pairs = sorted(atlas.filter(~known)["gene_pair"].unique().to_list())
+        n_unknown = atlas.height - atlas.filter(known).height
+        atlas = atlas.filter(known)
+        if n_unknown:
+            log(
+                f"{g}/{subg}: {n_unknown} IGRs with an unknown polarity left out"
+                f" ({len(unknown_pairs)} gene pairs: {unknown_pairs})"
+            )
 
         gene_pairs = (
             atlas.group_by("gene_pair")
@@ -116,6 +130,9 @@ for g, subs in ALL.items():
             n_kept=filtered.height,
             gene_synonyms=info["gene_synonyms"],
             n_renamed_igrs=n_renamed,
+            allowed_polarity=sorted(POLARITY),
+            n_igrs_unknown_polarity=n_unknown,
+            gene_pairs_unknown_polarity=unknown_pairs,
         )
 
 # %% [markdown]

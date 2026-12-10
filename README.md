@@ -30,6 +30,10 @@ notebooks/01_get_data → notebooks/02_gene_pairs
 | `03_prank` | `gene_pairs/igr_by_pair/`, `guide_trees/<run>/` | `alignments/<prank run>/` |
 | `04_aln_analysis` | an alignment run | `alignments/<run>/metrics_by_pair.tsv`, `metrics_by_seq.tsv` |
 
+`02_gene_pairs` is the only filter on individual IGRs: after renaming with `gene_synonyms`, it
+leaves out IGRs with an unknown polarity (only `++`, `--`, `+-`, `-+` are kept), then builds the
+gene-pair tables from what is left.
+
 ## Setup
 
 **Python** ≥ 3.10 with `polars`, `numpy`, `biopython`, `ete4`, `pyyaml`, `python-dotenv`, `gdt` and `jupytext`.

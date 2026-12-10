@@ -24,9 +24,8 @@ outgroup:
   - NC_066492.1   # Cheniella touranensis
   - NC_085221.1   # [Bauhinia] glauca var. hupehana
 
-exclude_pairs:
-  - RPS12_RPS7_?+   # trans-spliced rps12, polarity unresolved
-  - TV_RPS12_-?
+# gene pairs with an unknown polarity ('?') are left out by 02_gene_pairs for every subgroup
+exclude_pairs: []
 
 guide_tree_scale: 1
 guide_tree_scale_source: ""
