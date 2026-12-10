@@ -8,20 +8,9 @@ outgroup:
   - NC_034367.1   # Aethionema arabicum
   - NC_049587.1   # Aethionema saxatile
 
-exclude_pairs:
-  - RPS12_RPS7_?+   # trans-spliced rps12, polarity unresolved
-  - TV_RPS12_-?
+exclude_pairs: []
 
-# guide-tree scale: pass 1 first (see step 6)
-#guide_tree_scale: 1
-#guide_tree_scale_source: ""
-#runs:
-#  guide_trees: v2_first_pass
-
-#guide_tree_scale: 1
-#guide_tree_scale_source: ""
-
-guide_tree_scale: 11.925
-guide_tree_scale_source: guide_trees/thesis_v1_first_pass/scale/clustalo_thesis_v1 (weighted median)
-runs:
-  guide_trees: thesis_v1_refined
+# guide-tree scale: 1 for pass 1 (guide_trees/05-07); after 07, set the fitted scale here,
+# with its source, and runs: guide_trees: thesis_v2_refined for pass 2 (see guide_trees/README.md)
+guide_tree_scale: 1
+guide_tree_scale_source: ""

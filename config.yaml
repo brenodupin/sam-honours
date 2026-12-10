@@ -15,9 +15,7 @@ workers: 32
 
 # Subgroups get_all() returns; each needs a <subgroup>.yaml in its folder
 groups:
-  plants_plt: [poaceae, asteraceae]
-  #plants_plt: [solanaceae, poaceae, brassicaceae, fabaceae, asteraceae]
-  #plants_#plt: [brassicaceae]   # all: [solanaceae, poaceae, brassicaceae]
+  plants_plt: [solanaceae, poaceae, brassicaceae, fabaceae, asteraceae]
   #plants_mit: [solanaceae]
 
 # Old gene names -> current names, used for both gene names (guide_trees/01_cds_tree, gdict
@@ -49,10 +47,10 @@ defaults:
 
 # Default run names; a subgroup's YAML can override any of them under `runs:`
 runs:
-  cds: thesis_v1
-  mafft: thesis_v1
-  iqtree: thesis_v1
-  guide_trees: thesis_v1_first_pass
-  clustalo: clustalo_thesis_v1
-  prank: prank_thesis_v1
-  igr_rates: rates_thesis_v1
+  cds: thesis_v2
+  mafft: thesis_v2
+  iqtree: thesis_v2
+  guide_trees: thesis_v2_first_pass
+  clustalo: clustalo_thesis_v2
+  prank: prank_thesis_v2
+  igr_rates: rates_thesis_v2

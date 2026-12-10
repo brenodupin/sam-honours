@@ -32,7 +32,7 @@ from project import (
 # run control; as a script: --groups plants_plt/poaceae --overwrite --workers 16 (see --help)
 #   overwrite: rerun every fit and allow changing the settings of an existing estimate
 #   workers: IQ-TREE runs in parallel, one thread each
-P = params(groups=["plants_plt"], overwrite=False, workers=32)
+P = params(groups="all", overwrite=False, workers=32)
 ALL = get_all(P.groups)
 OVERWRITE = P.overwrite
 WORKERS = P.workers

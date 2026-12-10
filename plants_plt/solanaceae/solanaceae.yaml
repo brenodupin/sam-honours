@@ -3,7 +3,7 @@
 # 01_get_data: keep genomes whose NCBI lineage contains any of these taxa
 lineage_keywords: [Solanaceae]
 
-# prank_tree/04_iq_tree: root the species tree on these ANs (they must form a clade)
+# guide_trees/04_iq_tree: root the species tree on these ANs (they must form a clade)
 outgroup:
   - NC_040178.1   # Petunia
   - NC_050782.1   # Petunia
@@ -20,10 +20,7 @@ exclude_pairs: []
   # - RPL23_TH_+-
   # - TS1|2_TR_-+
 
-#guide_tree_scale: 1
-#guide_tree_scale_source: ""
-
-guide_tree_scale: 15.082
-guide_tree_scale_source: guide_trees/thesis_v1_first_pass/scale/clustalo_thesis_v1 (weighted median)
-runs:
-  guide_trees: thesis_v1_refined
+# guide-tree scale: 1 for pass 1 (guide_trees/05-07); after 07, set the fitted scale here,
+# with its source, and runs: guide_trees: thesis_v2_refined for pass 2 (see guide_trees/README.md)
+guide_tree_scale: 1
+guide_tree_scale_source: ""

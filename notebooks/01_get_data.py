@@ -31,7 +31,7 @@ else:
 
 # %%
 # run control; as a script: --groups plants_plt/poaceae (see --help)
-P = params(groups=["plants_plt/brassicaceae", "plants_plt/fabaceae"])
+P = params(groups="all")
 ALL = get_all(P.groups)
 
 REFETCH_LINEAGE = False  # True queries NCBI again even if <group>_lineage.tsv exists

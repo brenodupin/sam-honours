@@ -25,8 +25,7 @@ from project import (
 #   overwrite: allow changing the settings of an existing cds run
 #   gene names: gene_synonyms (config.yaml or the subgroup's YAML) renames gdict labels,
 #   the same list 02_gene_pairs applies to IGR names
-P = params(groups=["plants_plt"], overwrite=False)
-P = params(groups=["plants_plt/poaceae", "plants_plt/asteraceae"], overwrite=True)
+P = params(groups="all", overwrite=False)
 ALL = get_all(P.groups)
 OVERWRITE = P.overwrite
 

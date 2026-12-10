@@ -16,5 +16,7 @@ exclude_pairs:
   - TL1|2_TI_++
   - TI_TL1|2_--
 
+# guide-tree scale: 1 for pass 1 (guide_trees/05-07); after 07, set the fitted scale here,
+# with its source, and runs: guide_trees: thesis_v2_refined for pass 2 (see guide_trees/README.md)
 guide_tree_scale: 1
 guide_tree_scale_source: ""
