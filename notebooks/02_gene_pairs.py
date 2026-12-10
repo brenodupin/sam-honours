@@ -112,6 +112,7 @@ for g, subs in ALL.items():
         n_n_perc = dropped("n_perc").height
         n_no_seq = igr.filter(pl.col("seq_len").is_null()).height
         atlas = igr.filter(pl.col("drop_reason").is_null())
+        n_igrs_start, n_igrs_passed = igr.height, atlas.height
         if n_unknown:
             log(
                 f"{g}/{subg}: {n_unknown} IGRs with an unknown polarity left out"
@@ -163,6 +164,8 @@ for g, subs in ALL.items():
             pl.col("n_genomes") >= min_genomes,
             pl.col("mean_len") > cfg["min_mean_len"],
         ).sort("std_len")
+        # IGRs in the kept gene pairs: what goes on to igr_by_pair/ and every later step
+        n_igrs_final = atlas.filter(pl.col("gene_pair").is_in(filtered["gene_pair"].implode())).height
 
         p["gene_pairs_dir"].mkdir(parents=True, exist_ok=True)
         gene_pairs.write_csv(p["gene_pairs"], separator="\t")
@@ -172,6 +175,13 @@ for g, subs in ALL.items():
             f"{g}/{subg}: {gene_pairs.height} gene pairs | {filtered.height} kept"
             f" (n_genomes >= {min_genomes:g} of {n_genomes_total}, mean_len > {cfg['min_mean_len']})"
             f" | {flipped.height} in flipped"
+        )
+        log(
+            f"{g}/{subg}: IGRs {n_igrs_start} in the atlas"
+            f" -> {n_igrs_passed} after the per-IGR filters"
+            f" (-{n_unknown} unknown polarity, -{n_n_perc} n_perc)"
+            f" -> {n_igrs_final} in the {filtered.height} kept gene pairs"
+            f" ({100 * n_igrs_final / max(n_igrs_start, 1):.1f}% of the start)"
         )
         update_run_json(
             p["gene_pairs_dir"] / "run.json",
@@ -192,6 +202,9 @@ for g, subs in ALL.items():
             n_perc=n_cut,
             n_igrs_n_perc=n_n_perc,
             n_igrs_without_sequence=n_no_seq,
+            n_igrs_start=n_igrs_start,
+            n_igrs_after_igr_filters=n_igrs_passed,
+            n_igrs_in_kept_pairs=n_igrs_final,
         )
 
 # %% [markdown]
