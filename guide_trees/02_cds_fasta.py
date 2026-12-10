@@ -25,7 +25,8 @@ from project import (
 # run control; as a script: --groups plants_plt/poaceae --overwrite (see --help)
 #   overwrite: allow changing the settings of an existing cds run
 #P = params(groups=["plants_plt"], overwrite=False)
-P = params(groups=["plants_plt/solanaceae", "plants_plt/brassicaceae", "plants_plt/fabaceae"], overwrite=False)
+P = params(groups=["plants_plt"], overwrite=False)
+P = params(groups=["plants_plt/poaceae", "plants_plt/asteraceae"], overwrite=True)
 ALL = get_all(P.groups)
 OVERWRITE = P.overwrite
 

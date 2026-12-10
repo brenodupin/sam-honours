@@ -15,8 +15,9 @@ workers: 32
 
 # Subgroups get_all() returns; each needs a <subgroup>.yaml in its folder
 groups:
-  plants_plt: [solanaceae, poaceae, brassicaceae, fabaceae, asteraceae]
-  #plants_plt: [brassicaceae]   # all: [solanaceae, poaceae, brassicaceae]
+  plants_plt: [poaceae, asteraceae]
+  #plants_plt: [solanaceae, poaceae, brassicaceae, fabaceae, asteraceae]
+  #plants_#plt: [brassicaceae]   # all: [solanaceae, poaceae, brassicaceae]
   #plants_mit: [solanaceae]
 
 # Old gene names -> current names, applied to gene-pair names from the atlas in 02_gene_pairs

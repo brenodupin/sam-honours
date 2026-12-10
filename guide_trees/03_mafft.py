@@ -28,12 +28,12 @@ from project import (
 # run control; as a script: --groups plants_plt/poaceae --overwrite (see --help)
 #   overwrite: re-align every gene and allow changing the settings of an existing run
 #P = params(groups=["plants_plt"], overwrite=False)
-P = params(groups=["plants_plt/solanaceae", "plants_plt/brassicaceae", "plants_plt/fabaceae"], overwrite=False)
+P = params(groups=["plants_plt/poaceae", "plants_plt/asteraceae"], overwrite=True)
 ALL = get_all(P.groups)
 OVERWRITE = P.overwrite
 
 MODE = "nt"  # "nt": plain nucleotide alignment ("codon" will be added later)
-MAFFT_ARGS = ["--auto", "--thread", "-32"]  # MAFFT picks the strategy
+MAFFT_ARGS = ["--auto", "--thread", "32"]   # or "-1" to let MAFFT use every core
 
 # thresholds for flagging, not for removing anything
 GAPPY_COL = (

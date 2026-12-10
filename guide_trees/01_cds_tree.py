@@ -24,7 +24,7 @@ from project import (
 #   overwrite: allow changing the settings of an existing cds run
 #   groups: plastid only (LABEL_SYNONYMS below are plastid labels)
 P = params(groups=["plants_plt"], overwrite=False)
-P = params(groups=["plants_plt/solanaceae", "plants_plt/brassicaceae", "plants_plt/fabaceae"], overwrite=False)
+P = params(groups=["plants_plt/poaceae", "plants_plt/asteraceae"], overwrite=True)
 ALL = get_all(P.groups)
 OVERWRITE = P.overwrite
 

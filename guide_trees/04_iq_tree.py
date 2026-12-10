@@ -29,7 +29,7 @@ from project import (
 #   overwrite: rerun IQ-TREE from scratch and allow changing the settings of an existing run
 #   workers: most threads IQ-TREE may use (with THREADS = "AUTO")
 #P = params(groups=["plants_plt"], overwrite=False, workers=32)
-P = params(groups=["plants_plt/solanaceae", "plants_plt/brassicaceae", "plants_plt/fabaceae"], overwrite=False, workers=28)
+P = params(groups=["plants_plt/poaceae", "plants_plt/asteraceae"], overwrite=True, workers=28)
 ALL = get_all(P.groups)
 OVERWRITE = P.overwrite
 
@@ -205,7 +205,7 @@ for g, subs in ALL.items():
             "ufboot": UFBOOT,
             "alrt": ALRT,
             "partition_by_codon": PARTITION_BY_CODON,
-            "outgroup": outgroup,
+            #"outgroup": outgroup, # outgroup is not a setting of the IQ-TREE run: it is only used to root the finished tree, so changing it re-roots without rerunning IQ-TREE
             "seed": SEED,
             "extra_args": EXTRA_ARGS,
         }
@@ -353,6 +353,7 @@ for g, subs in ALL.items():
         run_info = update_run_json(
             run_json,
             status="complete",
+            outgroup=outgroup,
             outgroup_monophyletic=outgroup_ok,
             midpoint_root_agrees=midpoint_agrees,
             tree=str((run_dir / "tree.nwk").relative_to(p["dir"])),
