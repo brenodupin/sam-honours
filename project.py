@@ -49,6 +49,8 @@ def get_info(group: str, subgroup: str) -> dict:
 
     config: config.yaml `defaults:`, overridden by the subgroup's <subgroup>.yaml.
     runs: config.yaml `runs:`, overridden by the subgroup's own `runs:`.
+    gene_synonyms: config.yaml `gene_synonyms:`, or the subgroup's own list, which replaces it
+        whole (not merged). Old name -> current name, upper case, no organelle prefix.
     """
     gd = ROOT / group
     d = gd / subgroup
@@ -59,11 +61,14 @@ def get_info(group: str, subgroup: str) -> dict:
         **own,
     }  # subgroup values win over config.yaml defaults
     runs = {**CONFIG.get("runs", {}), **(own.get("runs") or {})}
+    # gene_synonyms: the subgroup's list replaces config.yaml's whole (no merge); `{}` turns it off
+    synonyms = own["gene_synonyms"] if "gene_synonyms" in own else CONFIG.get("gene_synonyms")
     return {
         "group": group,
         "subgroup": subgroup,
         "runs": runs,
         "config": config,  # config.yaml defaults + <subgroup>.yaml
+        "gene_synonyms": {str(k).upper(): str(v).upper() for k, v in (synonyms or {}).items()},
         "paths": {
             # --- group level (shared by every subgroup of the group)
             "atlas_source": SOURCE_PATH / group,  # the atlas folder 01 copies from
@@ -272,29 +277,35 @@ def add_polarity(df, col: str = "gene_pair"):
     ).filter(pl.Series(keep))
 
 
-def apply_gene_synonyms(atlas, col: str = "gene_pair"):
-    """Rename old gene names inside gene-pair names, using `gene_synonyms:` in config.yaml
-    (old name -> current name, e.g. PSBG: NDHK). NDHJ_PSBG_-- becomes NDHJ_NDHK_--, so an IGR
-    annotated under two names in different genomes is counted as one gene pair.
-    Returns (atlas with renamed gene pairs, number of rows renamed)."""
+def rename_gene(name: str, synonyms: dict[str, str]) -> str:
+    """Current name of one gene: rename_gene('LHBA', syn) -> 'PSBZ'. Also takes gdict labels
+    with an organelle prefix (up to the first '-'), which is kept: 'PLT-LHBA' -> 'PLT-PSBZ'. Case-insensitive lookup;
+    names not in `synonyms` come back unchanged."""
+    prefix, sep, gene = name.partition("-") if "-" in name else ("", "", name)
+    new = synonyms.get(gene.upper())
+    return f"{prefix}{sep}{new}" if new else name
+
+
+def apply_gene_synonyms(df, synonyms: dict[str, str], col: str = "gene_pair"):
+    """Rename old gene names inside gene-pair names (old name -> current name, e.g.
+    PSBG: NDHK); pass info["gene_synonyms"]. NDHJ_PSBG_-- becomes NDHJ_NDHK_--, so an IGR
+    annotated under two names in different genomes is counted as one gene pair. The same list
+    labels the CDS in guide_trees/01_cds_tree, so IGRs and genes use the same names.
+    Returns (df with renamed gene pairs, number of rows renamed)."""
     import polars as pl
 
-    syn = {
-        str(k).upper(): str(v).upper()
-        for k, v in (CONFIG.get("gene_synonyms") or {}).items()
-    }
-    if not syn:
-        return atlas, 0
+    if not synonyms:
+        return df, 0
 
     def rename(gp: str) -> str:
         # no strand check here: the atlas also has unknown strands ('?', e.g. trans-spliced rps12)
         genes, strands = gp.rsplit("_", 1)
         gene_a, gene_b = genes.split("_", 1)
-        return f"{syn.get(gene_a, gene_a)}_{syn.get(gene_b, gene_b)}_{strands}"
+        return f"{synonyms.get(gene_a, gene_a)}_{synonyms.get(gene_b, gene_b)}_{strands}"
 
-    old = atlas[col].cast(pl.String)
+    old = df[col].cast(pl.String)
     new = pl.Series(col, [rename(gp) for gp in old])
-    return atlas.with_columns(new), int((new != old).sum())
+    return df.with_columns(new), int((new != old).sum())
 
 
 # ------------------------------------------------------------------ logs and run records

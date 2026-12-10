@@ -205,7 +205,8 @@ def length_rates(info: dict, pairs: list[str], species_tree: Path) -> pl.DataFra
     names, C = shared_path_matrix(tree)
     index = {n: i for i, n in enumerate(names)}
     atlas, _ = apply_gene_synonyms(
-        pl.read_csv(info["paths"]["atlas"], separator="\t", infer_schema_length=None)
+        pl.read_csv(info["paths"]["atlas"], separator="\t", infer_schema_length=None),
+        info["gene_synonyms"],
     )
     per_genome = (
         atlas.filter(

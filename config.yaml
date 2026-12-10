@@ -20,15 +20,21 @@ groups:
   #plants_#plt: [brassicaceae]   # all: [solanaceae, poaceae, brassicaceae]
   #plants_mit: [solanaceae]
 
-# Old gene names -> current names, applied to gene-pair names from the atlas in 02_gene_pairs
-# (the atlas names some genes by older synonyms in some genomes, splitting one IGR in two)
+# Old gene names -> current names, used for both gene names (guide_trees/01_cds_tree, gdict
+# labels without their PLT-/MIT- prefix) and IGR names (02_gene_pairs, from the flanking genes),
+# so an IGR and its flanking genes always carry the same names. The atlas names some genes by
+# older synonyms in some genomes, which would otherwise split one IGR in two.
+# A subgroup's YAML can set its own gene_synonyms:, which replaces this list whole (no merge).
 gene_synonyms:
   PSBG: NDHK
   LHBA: PSBZ
+  IHBA: PSBZ    # typo of lhbA in the source annotation
   YCF9: PSBZ
+  PBF1: PSBN
   YCF10: CEMA
   YCF5: CCSA
   YCF6: PETN
+  CLPP1: CLPP
 
 # Default settings; a subgroup's YAML overrides any of them (same key at its top level)
 defaults:

@@ -114,6 +114,7 @@ Settings live in two places; notebooks read them through `project.py`.
 | `source_path` | the atlas folder, relative to the repo root |
 | `tools` | command or path for each external tool |
 | `groups` | the subgroups that exist, `{group: [subgroup, ...]}` |
+| `gene_synonyms` | old gene name -> current name, for gene labels (`guide_trees/01`) and IGR names (`02_gene_pairs`) |
 | `defaults` | default settings, overridable per subgroup (e.g. the gene-pair filter thresholds) |
 | `runs` | default run name for each step, overridable per subgroup |
 
@@ -124,6 +125,7 @@ wins over `config.yaml` (`defaults:` keys at the top level, run names under `run
 |---|---|---|
 | `lineage_keywords` | `01_get_data` | keep genomes whose NCBI lineage contains any of these taxa |
 | `min_genomes`, `min_genome_frac`, `min_mean_len` | `02_gene_pairs` | keep a gene pair if `mean_len > min_mean_len` and it is in ≥ `max(min_genomes, min_genome_frac × n)` genomes |
+| `gene_synonyms` | `guide_trees/01`, `02_gene_pairs`, `05`, `07` | replaces the `config.yaml` list whole (not merged); `{}` turns renaming off |
 | `outgroup` | `guide_trees/04` | ANs the species tree is rooted on (must form a clade) |
 | `guide_tree_scale`, `guide_tree_scale_source` | `guide_trees/05` | branch-length scale for the guide trees (set by hand, see `guide_trees/README.md`) |
 | `exclude_pairs` | `guide_trees/05`–`07`, `03_prank`, `04` | gene pairs left out of every step after `02_gene_pairs` (recorded as `excluded` in each `run.json`) |

@@ -95,7 +95,7 @@ def family_table(info: dict) -> pl.DataFrame | None:
     if not f.exists():
         return None
     gp, _ = apply_gene_synonyms(
-        pl.read_csv(f, separator="\t", infer_schema_length=None)
+        pl.read_csv(f, separator="\t", infer_schema_length=None), info["gene_synonyms"]
     )
     gp = add_polarity(gp)  # merges IR copies listed both ways
     return gp.select(

@@ -46,8 +46,8 @@ for g, subs in ALL.items():
 
         n_genomes_total = pl.read_csv(p["tsv"], separator="\t").height
         atlas = pl.read_csv(p["atlas"], separator="\t")
-        # old gene names -> current ones (gene_synonyms in config.yaml), before anything is counted
-        atlas, n_renamed = apply_gene_synonyms(atlas)
+        # old gene names -> current ones (gene_synonyms), before anything is counted
+        atlas, n_renamed = apply_gene_synonyms(atlas, info["gene_synonyms"])
         if n_renamed:
             log(f"{g}/{subg}: {n_renamed} IGRs renamed with gene_synonyms")
 
@@ -114,6 +114,7 @@ for g, subs in ALL.items():
             n_genomes=n_genomes_total,
             n_gene_pairs=gene_pairs.height,
             n_kept=filtered.height,
+            gene_synonyms=info["gene_synonyms"],
             n_renamed_igrs=n_renamed,
         )
 
@@ -129,7 +130,9 @@ for g, subs in ALL.items():
             continue
         start_run_log(p["gene_pairs_dir"], p["gene_pairs_dir"] / "run.json")
 
-        atlas, _ = apply_gene_synonyms(pl.read_csv(p["atlas"], separator="\t"))
+        atlas, _ = apply_gene_synonyms(
+            pl.read_csv(p["atlas"], separator="\t"), info["gene_synonyms"]
+        )
         kept = pl.read_csv(p["gene_pairs_filtered"], separator="\t")[
             "gene_pair"
         ].to_list()

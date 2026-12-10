@@ -26,7 +26,8 @@ All outputs are in `<group>/<subgroup>/`. Run names come from `runs:` in `config
 | `07_refine_scale` | guide trees + Clustal Omega alignments | `guide_trees/<run>/scale/<clustalo run>/` | (both) |
 
 1. **CDS table**: every CDS in the GFF3s is traced up its `Parent` chain to its gene and
-   labelled with the group's gdict (`LABEL_SYNONYMS` merges plastid label variants).
+   labelled with the group's gdict, old names renamed with `gene_synonyms` (the same list
+   `02_gene_pairs` applies to IGR names).
 2. **CDS FASTAs**: each CDS is built from the genome (circular genomes and trans-spliced
    rps12 handled), one copy kept per genome and gene (the one closest to the gene's typical
    length), out-of-frame and short records dropped, and genes present in < `COVERAGE_MIN` of
@@ -89,7 +90,8 @@ then read by `notebooks/03_prank`.
 
 ## Notes
 
-- `LABEL_SYNONYMS` in `01_cds_tree` are plastid labels; a mitochondrial group needs its own list.
+- `gene_synonyms` in `config.yaml` are plastid names; a mitochondrial subgroup sets its own list
+  in its YAML (it replaces the config.yaml list whole).
 - IQ-TREE results are only reproducible with the same `--seed` **and** thread count; set
   `THREADS` to a number rather than `"AUTO"` (which picks a count from a timing test).
 - The 3 genomes rooted as outgroup for Solanaceae are two *Petunia* and one *Calibrachoa*;

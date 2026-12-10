@@ -201,7 +201,7 @@ for g, subs in ALL.items():
             **settings,
             cds_settings={
                 k: cds_info.get(k)
-                for k in ("coverage_min", "min_rel_len", "label_synonyms", "gene_types")
+                for k in ("coverage_min", "min_rel_len", "gene_synonyms", "label_synonyms", "gene_types")
             },
             mafft=MAFFT,
             mafft_path=shutil.which(MAFFT),

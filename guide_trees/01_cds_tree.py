@@ -15,6 +15,7 @@ from project import (
     get_all,
     log,
     params,
+    rename_gene,
     start_run_log,
     update_run_json,
 )
@@ -22,7 +23,8 @@ from project import (
 # %%
 # run control; as a script: --groups plants_plt/poaceae --overwrite (see --help)
 #   overwrite: allow changing the settings of an existing cds run
-#   groups: plastid only (LABEL_SYNONYMS below are plastid labels)
+#   gene names: gene_synonyms (config.yaml or the subgroup's YAML) renames gdict labels,
+#   the same list 02_gene_pairs applies to IGR names
 P = params(groups=["plants_plt"], overwrite=False)
 P = params(groups=["plants_plt/poaceae", "plants_plt/asteraceae"], overwrite=True)
 ALL = get_all(P.groups)
@@ -41,19 +43,6 @@ GFF3_COLUMNS = [
 ]
 GENE_TYPES = {"gene", "pseudogene"}  # where the Parent chain is expected to end
 UNKNOWN = "unknown"
-
-LABEL_SYNONYMS = {
-    "PLT-LHBA": "PLT-PSBZ",
-    "PLT-IHBA": "PLT-PSBZ",  # typo of lhbA in the source annotation
-    "PLT-YCF9": "PLT-PSBZ",
-    "PLT-PBF1": "PLT-PSBN",
-    "PLT-YCF6": "PLT-PETN",
-    "PLT-YCF10": "PLT-CEMA",
-    "PLT-YCF5": "PLT-CCSA",
-    "PLT-CLPP1": "PLT-CLPP",
-    "PLT-PSBG": "PLT-NDHK",
-}
-
 
 # %%
 def read_gff3(path: Path) -> pl.DataFrame:
@@ -110,14 +99,6 @@ for g, subs in ALL.items():
     gdict = gdt.read_gdict(gdict_file)
     log(f"{g}: loaded {gdict_file.name}")
 
-    def label_of(feature_id: str | None) -> str:
-        if feature_id is None:
-            return UNKNOWN
-        entry = gdict.get(feature_id)
-        if entry is None:
-            return UNKNOWN
-        return LABEL_SYNONYMS.get(entry.label, entry.label)
-
     for subg, info in subs.items():
         end_run_log()  # log() stops writing to the previous subgroup's run.log
         p = info["paths"]
@@ -128,7 +109,17 @@ for g, subs in ALL.items():
             log(f"{g}/{subg}: no {p['tsv'].name}, run 01_get_data first; skipping")
             continue
 
-        settings = {"label_synonyms": LABEL_SYNONYMS, "gene_types": sorted(GENE_TYPES)}
+        synonyms = info["gene_synonyms"]  # config.yaml, or the subgroup's own list
+
+        def label_of(feature_id: str | None) -> str:
+            if feature_id is None:
+                return UNKNOWN
+            entry = gdict.get(feature_id)
+            if entry is None:
+                return UNKNOWN
+            return rename_gene(entry.label, synonyms)  # PLT-LHBA -> PLT-PSBZ
+
+        settings = {"gene_synonyms": synonyms, "gene_types": sorted(GENE_TYPES)}
         check_run_settings(run_json, settings, OVERWRITE)
         run_dir.mkdir(parents=True, exist_ok=True)
         start_run_log(run_dir, run_json)  # log() also -> run_dir/run.log
