@@ -1,43 +1,73 @@
 {
   "launches": {
     "02_gene_pairs": {
-      "date": "2026-12-04 13:39:36",
+      "date": "2026-12-10 16:50:00",
       "mode": "notebook",
       "host": "ubuntu-3025.biology.uwo.ca",
       "settings": {
         "groups": "all"
       },
       "git": {
-        "commit": "978e860",
+        "commit": "5c4a410",
         "branch": "master",
         "dirty": true,
         "changed_files": [
-          "config.yaml",
-          "notebooks/02_gene_pairs.py",
-          "plants_plt/poaceae/poaceae.tsv",
-          "plants_plt/solanaceae/gene_pairs/gene_pairs.tsv",
-          "plants_plt/solanaceae/gene_pairs/gene_pairs_filtered.tsv",
-          "plants_plt/solanaceae/gene_pairs/gene_pairs_flipped.tsv",
-          "plants_plt/solanaceae/solanaceae.tsv",
-          "plants_plt/solanaceae/solanaceae.yaml",
-          "plants_plt/solanaceae/species_tree/cds/v2/label_qc.tsv",
-          "plants_plt/solanaceae/species_tree/cds/v2/run.json"
+          "plants_plt/asteraceae/source/run.json",
+          "plants_plt/brassicaceae/source/run.json",
+          "plants_plt/fabaceae/source/run.json",
+          "plants_plt/poaceae/source/run.json",
+          "plants_plt/poaceae/species_tree/iqtree/thesis_v1/run.json",
+          "plants_plt/solanaceae/gene_pairs/run.json",
+          "plants_plt/solanaceae/source/run.json"
         ]
       }
     }
   },
   "step": "02_gene_pairs",
   "status": "complete",
-  "date": "2026-12-04 13:39:39",
+  "date": "2026-12-10 16:50:02",
   "min_genomes": 10,
   "min_genome_frac": 0.05,
   "min_mean_len": 50,
   "n_genomes": 1273,
-  "n_gene_pairs": 660,
-  "n_kept": 144,
-  "n_renamed_igrs": 38,
-  "n_fastas": 144,
-  "n_igrs": 148227,
+  "n_gene_pairs": 644,
+  "n_kept": 140,
+  "n_renamed_igrs": 504,
+  "n_fastas": 140,
+  "n_igrs": 148220,
   "n_genomes_without_igr_fasta": 0,
-  "genomes_without_igr_fasta_first10": []
+  "genomes_without_igr_fasta_first10": [],
+  "gene_synonyms": {
+    "PSBG": "NDHK",
+    "LHBA": "PSBZ",
+    "IHBA": "PSBZ",
+    "YCF9": "PSBZ",
+    "PBF1": "PSBN",
+    "YCF10": "CEMA",
+    "YCF5": "CCSA",
+    "YCF6": "PETN",
+    "CLPP1": "CLPP"
+  },
+  "allowed_polarity": [
+    "++",
+    "+-",
+    "-+",
+    "--"
+  ],
+  "n_igrs_unknown_polarity": 78,
+  "gene_pairs_unknown_polarity": [
+    "RPL20_RPS12_-?",
+    "RPS12_CLPP_?-",
+    "RPS12_RPS12_??",
+    "RPS12_RPS7_?+",
+    "RPS19_region_end_+T",
+    "TV_RPS12_-?",
+    "region_start_PSBA_T-"
+  ],
+  "n_perc": 10.0,
+  "n_igrs_n_perc": 7,
+  "n_igrs_without_sequence": 21,
+  "n_igrs_start": 161063,
+  "n_igrs_after_igr_filters": 160978,
+  "n_igrs_in_kept_pairs": 148227
 }

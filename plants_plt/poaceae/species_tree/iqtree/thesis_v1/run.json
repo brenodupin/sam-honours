@@ -34,9 +34,9 @@
   "run_name": "thesis_v1",
   "group": "plants_plt",
   "subgroup": "poaceae",
-  "status": "running",
+  "status": "complete",
   "date_started": "2026-12-09 18:39:47",
-  "date_finished": null,
+  "date_finished": "2026-12-10 16:15:55",
   "mafft_run_name": "thesis_v1",
   "model": "MFP+MERGE",
   "rcluster": 10,
@@ -60,5 +60,12 @@
   "threads_max": 28,
   "command": "iqtree3 -p /home/ssutto24/Desktop/sam-honours/plants_plt/poaceae/species_tree/iqtree/thesis_v1/partitions.nex -m MFP+MERGE -B 1000 --alrt 1000 -T 28 --seed 12345 --prefix /home/ssutto24/Desktop/sam-honours/plants_plt/poaceae/species_tree/iqtree/thesis_v1/iqtree -rcluster 10 -redo",
   "n_genes": 76,
-  "n_taxa": 1273
+  "n_taxa": 1273,
+  "outgroup": [
+    "NC_014062.1",
+    "NC_033862.1"
+  ],
+  "outgroup_monophyletic": true,
+  "midpoint_root_agrees": false,
+  "tree": "species_tree/iqtree/thesis_v1/tree.nwk"
 }
