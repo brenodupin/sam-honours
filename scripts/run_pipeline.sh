@@ -9,18 +9,18 @@
 # each <subgroup>.yaml, then guide_trees/05 again) is by hand; the commands are printed at the end.
 #
 # Usage (from anywhere; paths are relative to the repo root):
-#   scripts/run.sh                                  # every subgroup in config.yaml
-#   scripts/run.sh --groups plants_plt/poaceae      # same names as the steps' --groups
-#   scripts/run.sh --from guide_trees/04            # resume at a step (part of its path)
-#   scripts/run.sh --from 02_gene --to 02_cds       # a range of steps
-#   scripts/run.sh --workers 20                     # threads for guide_trees/03, 04, 06, 07
-#   scripts/run.sh --list                           # print the steps and exit
+#   scripts/run_pipeline.sh                                  # every subgroup in config.yaml
+#   scripts/run_pipeline.sh --groups plants_plt/poaceae      # same names as the steps' --groups
+#   scripts/run_pipeline.sh --from guide_trees/04            # resume at a step (part of its path)
+#   scripts/run_pipeline.sh --from 02_gene --to 02_cds       # a range of steps
+#   scripts/run_pipeline.sh --workers 20                     # threads for guide_trees/03, 04, 06, 07
+#   scripts/run_pipeline.sh --list                           # print the steps and exit
 #
 # Everything is printed; for a log, redirect it:
-#   mkdir -p logs && nohup scripts/run.sh --groups plants_plt/poaceae > logs/run_poaceae.log 2>&1 &
+#   mkdir -p logs && nohup scripts/run_pipeline.sh --groups plants_plt/poaceae > logs/run_poaceae.log 2>&1 &
 #
 # Stops at the first step that fails. Without --workers, and for overwrite, each step's own
-# defaults apply. PYTHON=/path/to/python scripts/run.sh uses another interpreter.
+# defaults apply. PYTHON=/path/to/python scripts/run_pipeline.sh uses another interpreter.
 
 set -euo pipefail
 
@@ -88,7 +88,7 @@ GROUP_ARGS=()
 stamp() { date '+%Y-%m-%d %H:%M:%S'; }
 hms() { printf '%dh%02dm%02ds' $(($1 / 3600)) $(($1 % 3600 / 60)) $(($1 % 60)); }
 
-echo "[$(stamp)] run.sh: steps $((first + 1))-$((last + 1)) of ${#STEPS[@]}" \
+echo "[$(stamp)] run_pipeline.sh: steps $((first + 1))-$((last + 1)) of ${#STEPS[@]}" \
      "| groups: ${SEL_GROUPS[*]:-all (config.yaml)} | workers: ${WORKERS:-step defaults}" \
      "| git $(git rev-parse --short HEAD 2>/dev/null || echo '?')"
 
@@ -107,7 +107,7 @@ for ((i = first; i <= last; i++)); do
 done
 trap - ERR
 
-echo "[$(stamp)] run.sh: all steps done in $(hms $((SECONDS - start_all)))"
+echo "[$(stamp)] run_pipeline.sh: all steps done in $(hms $((SECONDS - start_all)))"
 echo
 "$PYTHON" status.py ${GROUP_ARGS[@]+"${GROUP_ARGS[@]}"} || true
 
