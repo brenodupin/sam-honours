@@ -43,6 +43,9 @@ defaults:
   min_mean_len: 50
   min_genomes: 10
   min_genome_frac: 0.05
+  # 02_gene_pairs: an IGR is left out if more than n_perc % of its bases are not A/C/G/T
+  # (N or other IUPAC codes); a percentage with one decimal, NN.N
+  n_perc: 10.0
 
 # Default run names; a subgroup's YAML can override any of them under `runs:`
 runs:

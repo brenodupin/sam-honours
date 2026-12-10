@@ -31,6 +31,34 @@ ALL = get_all(P.groups)
 for g, subs in ALL.items():
     print(f"{g}: {list(subs)}")
 
+# %%
+def n_perc_cutoff(value) -> float:
+    """`n_perc` from the config: a percentage, 0-100, with at most one decimal (NN.N)."""
+    v = float(value)
+    if not 0 <= v <= 100 or round(v, 1) != v:
+        raise ValueError(f"n_perc must be a percentage (0-100, one decimal), not {value!r}")
+    return v
+
+
+def igr_seq_stats(igr_by_genome: Path, ids_by_an: dict[str, set[str]]) -> pl.DataFrame:
+    """seq_len and n_perc (% of bases that are not A/C/G/T, one decimal) of the wanted IGRs,
+    read from each genome's IGR FASTA. IGRs without a FASTA record are simply absent."""
+    rows = []
+    for an, ids in ids_by_an.items():
+        fasta = igr_by_genome / f"{an}_intergenic.fasta"
+        if not fasta.exists():
+            continue
+        for rec in SeqIO.parse(fasta, "fasta"):
+            if rec.id not in ids:
+                continue
+            seq = str(rec.seq).upper()
+            acgt = sum(seq.count(b) for b in "ACGT")
+            n_perc = round(100 * (len(seq) - acgt) / len(seq), 1) if seq else 0.0
+            rows.append((an, rec.id, len(seq), n_perc))
+    schema = {"AN": pl.String, "ID": pl.String, "seq_len": pl.Int64, "n_perc": pl.Float64}
+    return pl.DataFrame(rows, schema=schema, orient="row")
+
+
 # %% [markdown]
 # ## Gene-pair tables
 
@@ -52,18 +80,46 @@ for g, subs in ALL.items():
         if n_renamed:
             log(f"{g}/{subg}: {n_renamed} IGRs renamed with gene_synonyms")
 
-        # only IGRs with a known polarity (++, --, +-, -+); TIGRE marks an unresolved strand '?'
-        # (e.g. trans-spliced rps12), which has no polarity class
+        # --- per-IGR filters, before anything is counted; every IGR and why it was left out
+        # (if it was) -> gene_pairs/igr_qc.tsv, which every later step reads instead of the atlas
+        #   unknown_polarity: only ++, --, +-, -+ are kept; TIGRE marks an unresolved strand '?'
+        #                     (e.g. trans-spliced rps12), which has no polarity class
+        #   n_perc:           more than n_perc % of the IGR is not A/C/G/T (N and other IUPAC codes)
+        n_cut = n_perc_cutoff(cfg["n_perc"])
+        atlas = atlas.with_columns(pl.col("AN").cast(pl.String), pl.col("ID").cast(pl.String))
+        ids_by_an: dict[str, set[str]] = {}
+        for an, igr_id in atlas.select("AN", "ID").iter_rows():
+            ids_by_an.setdefault(an, set()).add(igr_id)
         strands = pl.col("gene_pair").cast(pl.String).str.extract(r"_([^_]*)$")
-        known = strands.is_in(list(POLARITY)).fill_null(False)
-        unknown_pairs = sorted(atlas.filter(~known)["gene_pair"].unique().to_list())
-        n_unknown = atlas.height - atlas.filter(known).height
-        atlas = atlas.filter(known)
+        igr = atlas.join(
+            igr_seq_stats(p["igr_by_genome"], ids_by_an), on=["AN", "ID"], how="left"
+        ).with_columns(
+            pl.when(~strands.is_in(list(POLARITY)).fill_null(False))
+            .then(pl.lit("unknown_polarity"))
+            .when(pl.col("n_perc") > n_cut)
+            .then(pl.lit("n_perc"))
+            .otherwise(pl.lit(None, dtype=pl.String))
+            .alias("drop_reason")
+        )
+        p["gene_pairs_dir"].mkdir(parents=True, exist_ok=True)
+        igr.write_csv(p["igr_qc"], separator="\t")
+
+        def dropped(reason: str) -> pl.DataFrame:
+            return igr.filter(pl.col("drop_reason") == reason)
+
+        unknown_pairs = sorted(dropped("unknown_polarity")["gene_pair"].unique().to_list())
+        n_unknown = dropped("unknown_polarity").height
+        n_n_perc = dropped("n_perc").height
+        n_no_seq = igr.filter(pl.col("seq_len").is_null()).height
+        atlas = igr.filter(pl.col("drop_reason").is_null())
         if n_unknown:
             log(
                 f"{g}/{subg}: {n_unknown} IGRs with an unknown polarity left out"
                 f" ({len(unknown_pairs)} gene pairs: {unknown_pairs})"
             )
+        log(f"{g}/{subg}: {n_n_perc} IGRs with > {n_cut:.1f}% non-ACGT bases left out")
+        if n_no_seq:
+            log(f"  note: {n_no_seq} IGRs have no sequence in igr_by_genome (kept, n_perc empty)")
 
         gene_pairs = (
             atlas.group_by("gene_pair")
@@ -133,6 +189,9 @@ for g, subs in ALL.items():
             allowed_polarity=sorted(POLARITY),
             n_igrs_unknown_polarity=n_unknown,
             gene_pairs_unknown_polarity=unknown_pairs,
+            n_perc=n_cut,
+            n_igrs_n_perc=n_n_perc,
+            n_igrs_without_sequence=n_no_seq,
         )
 
 # %% [markdown]
@@ -143,13 +202,14 @@ for g, subs in ALL.items():
     for subg, info in subs.items():
         end_run_log()  # log() stops writing to the previous subgroup's run.log
         p = info["paths"]
-        if not p["gene_pairs_filtered"].exists():
+        if not (p["gene_pairs_filtered"].exists() and p["igr_qc"].exists()):
             continue
         start_run_log(p["gene_pairs_dir"], p["gene_pairs_dir"] / "run.json")
 
-        atlas, _ = apply_gene_synonyms(
-            pl.read_csv(p["atlas"], separator="\t"), info["gene_synonyms"]
-        )
+        # IGRs that passed the per-IGR filters above (names already renamed)
+        atlas = pl.read_csv(
+            p["igr_qc"], separator="\t", schema_overrides={"AN": pl.String, "ID": pl.String}
+        ).filter(pl.col("drop_reason").is_null())
         kept = pl.read_csv(p["gene_pairs_filtered"], separator="\t")[
             "gene_pair"
         ].to_list()

@@ -91,6 +91,7 @@ def get_info(group: str, subgroup: str) -> dict:
             "igr_by_genome": d / "source" / "igr_by_genome",
             # 02
             "gene_pairs_dir": d / "gene_pairs",
+            "igr_qc": d / "gene_pairs" / "igr_qc.tsv",  # every IGR, and why it was left out
             "gene_pairs": d / "gene_pairs" / "gene_pairs.tsv",
             "gene_pairs_filtered": d / "gene_pairs" / "gene_pairs_filtered.tsv",
             "gene_pairs_flipped": d / "gene_pairs" / "gene_pairs_flipped.tsv",

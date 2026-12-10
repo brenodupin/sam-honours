@@ -16,7 +16,6 @@ from scipy.optimize import minimize_scalar
 _here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
 sys.path.insert(0, str(_here.parent))
 from project import (
-    apply_gene_synonyms,
     check_run_settings,
     end_run_log,
     excluded_pairs,
@@ -200,14 +199,16 @@ def bm_length_rate(y: np.ndarray, C: np.ndarray) -> dict:
 
 
 def length_rates(info: dict, pairs: list[str], species_tree: Path) -> pl.DataFrame:
-    """One BM length rate per gene pair, from the atlas lengths and the CDS species tree."""
+    """One BM length rate per gene pair, from the lengths of the IGRs 02_gene_pairs kept
+    (gene_pairs/igr_qc.tsv) and the CDS species tree."""
     tree = Tree(species_tree.read_text(), parser=5)
     names, C = shared_path_matrix(tree)
     index = {n: i for i, n in enumerate(names)}
-    atlas, _ = apply_gene_synonyms(
-        pl.read_csv(info["paths"]["atlas"], separator="\t", infer_schema_length=None),
-        info["gene_synonyms"],
-    )
+    # IGRs that passed 02's per-IGR filters (polarity, n_perc), names already renamed
+    atlas = pl.read_csv(
+        info["paths"]["igr_qc"], separator="\t", infer_schema_length=None,
+        schema_overrides={"AN": pl.String, "ID": pl.String},
+    ).filter(pl.col("drop_reason").is_null())
     per_genome = (
         atlas.filter(
             pl.col("gene_pair").is_in(pairs)

@@ -26,13 +26,15 @@ notebooks/01_get_data → notebooks/02_gene_pairs
 | Notebook | Input | Output (in `<group>/<subgroup>/`) |
 |---|---|---|
 | `01_get_data` | the atlas (`source_path`), NCBI Taxonomy | `<subgroup>.tsv`, `<subgroup>_summary_atlas.tsv`, `source/` |
-| `02_gene_pairs` | subgroup atlas, `source/igr_by_genome/` | `gene_pairs/*.tsv`, `gene_pairs/igr_by_pair/` |
+| `02_gene_pairs` | subgroup atlas, `source/igr_by_genome/` | `gene_pairs/igr_qc.tsv`, `gene_pairs/gene_pairs*.tsv`, `gene_pairs/igr_by_pair/` |
 | `03_prank` | `gene_pairs/igr_by_pair/`, `guide_trees/<run>/` | `alignments/<prank run>/` |
 | `04_aln_analysis` | an alignment run | `alignments/<run>/metrics_by_pair.tsv`, `metrics_by_seq.tsv` |
 
 `02_gene_pairs` is the only filter on individual IGRs: after renaming with `gene_synonyms`, it
-leaves out IGRs with an unknown polarity (only `++`, `--`, `+-`, `-+` are kept), then builds the
-gene-pair tables from what is left.
+leaves out IGRs with an unknown polarity (only `++`, `--`, `+-`, `-+` are kept) and IGRs with
+more than `n_perc` % non-ACGT bases, then builds the gene-pair tables from what is left. Every
+IGR and the reason it was left out (if it was) is in `gene_pairs/igr_qc.tsv`; later steps read
+IGR lengths from there, not from the atlas.
 
 ## Setup
 
@@ -130,6 +132,7 @@ wins over `config.yaml` (`defaults:` keys at the top level, run names under `run
 | `lineage_keywords` | `01_get_data` | keep genomes whose NCBI lineage contains any of these taxa |
 | `min_genomes`, `min_genome_frac`, `min_mean_len` | `02_gene_pairs` | keep a gene pair if `mean_len > min_mean_len` and it is in ≥ `max(min_genomes, min_genome_frac × n)` genomes |
 | `gene_synonyms` | `guide_trees/01`, `02_gene_pairs`, `05`, `07` | replaces the `config.yaml` list whole (not merged); `{}` turns renaming off |
+| `n_perc` | `02_gene_pairs` | leave out an IGR if more than `n_perc` % of its bases are not A/C/G/T (one decimal, e.g. `10.0`) |
 | `outgroup` | `guide_trees/04` | ANs the species tree is rooted on (must form a clade) |
 | `guide_tree_scale`, `guide_tree_scale_source` | `guide_trees/05` | branch-length scale for the guide trees (set by hand, see `guide_trees/README.md`) |
 | `exclude_pairs` | `guide_trees/05`–`07`, `03_prank`, `04` | gene pairs left out of every step after `02_gene_pairs` (recorded as `excluded` in each `run.json`) |
