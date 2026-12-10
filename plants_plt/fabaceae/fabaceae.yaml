@@ -20,6 +20,9 @@ outgroup:
   - NC_061218.1   # Bauhinia purpurea
   - NC_064365.1   # Bauhinia racemosa
   - NC_067756.1   # Tylosema esculentum
+  - NC_060991.1   # Cheniella didyma
+  - NC_066492.1   # Cheniella touranensis
+  - NC_085221.1   # [Bauhinia] glauca var. hupehana
 
 exclude_pairs:
   - RPS12_RPS7_?+   # trans-spliced rps12, polarity unresolved

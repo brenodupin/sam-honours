@@ -1,0 +1,49 @@
+{
+  "launches": {
+    "07_refine_scale": {
+      "date": "2026-12-08 17:49:51",
+      "mode": "notebook",
+      "host": "ubuntu-3025.biology.uwo.ca",
+      "settings": {
+        "groups": [
+          "plants_plt"
+        ],
+        "overwrite": false,
+        "workers": 32
+      },
+      "git": {
+        "commit": "84953da",
+        "branch": "master",
+        "dirty": true,
+        "changed_files": [
+          "config.yaml",
+          "guide_trees/04_iq_tree.py",
+          "plants_plt/fabaceae/fabaceae.yaml"
+        ]
+      }
+    }
+  },
+  "status": "complete",
+  "date_started": "2026-12-08 17:49:57",
+  "date_finished": "2026-12-08 17:50:08",
+  "tree_run_name": "thesis_v1_first_pass",
+  "aln_run_name": "clustalo_thesis_v1",
+  "model": "GTR+F+G4",
+  "seed": 12345,
+  "min_variable_sites": 10,
+  "excluded": [],
+  "group": "plants_plt",
+  "subgroup": "solanaceae",
+  "input_tree_scale": 1.0,
+  "tree_run_dir": "guide_trees/thesis_v1_first_pass",
+  "aln_dir": "alignments/clustalo_thesis_v1",
+  "iqtree": "iqtree3",
+  "iqtree_version": "IQ-TREE version 3.1.4 for Linux x86 64-bit built Sep 10 2026",
+  "n_gene_pairs": 142,
+  "n_used": 134,
+  "median": 9.196087433993721,
+  "weighted_median": 15.08197413874206,
+  "q25": 3.6636985212430866,
+  "q75": 18.505661284969136,
+  "suggested_scale": 15.08197413874206
+}

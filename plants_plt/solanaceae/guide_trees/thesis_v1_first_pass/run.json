@@ -1,0 +1,42 @@
+{
+  "launches": {
+    "05_igr_tree": {
+      "date": "2026-12-08 13:46:57",
+      "mode": "notebook",
+      "host": "ubuntu-3025.biology.uwo.ca",
+      "settings": {
+        "groups": [
+          "plants_plt"
+        ],
+        "overwrite": false
+      },
+      "git": {
+        "commit": "84953da",
+        "branch": "master",
+        "dirty": true,
+        "changed_files": [
+          "config.yaml",
+          "guide_trees/04_iq_tree.py",
+          "plants_plt/fabaceae/fabaceae.yaml"
+        ]
+      }
+    }
+  },
+  "run_name": "thesis_v1_first_pass",
+  "group": "plants_plt",
+  "subgroup": "solanaceae",
+  "date": "2026-12-08 13:46:59",
+  "iqtree_run_name": "thesis_v1",
+  "scale": 1.0,
+  "scale_source": "",
+  "dup_branch": 0.0001,
+  "excluded": [],
+  "source_tree": "species_tree/iqtree/thesis_v1/tree.nwk",
+  "mafft_run_name": "thesis_v1",
+  "cds_run_name": "thesis_v1",
+  "gene_pairs_file": "gene_pairs/gene_pairs_filtered.tsv",
+  "igr_fastas": "gene_pairs/igr_by_pair",
+  "n_tree_tips": 303,
+  "max_root_to_tip": 0.0244428594,
+  "n_gene_pair_trees": 142
+}

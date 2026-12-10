@@ -1,0 +1,82 @@
+{
+  "launches": {
+    "03_prank": {
+      "date": "2026-12-08 18:00:02",
+      "mode": "script",
+      "host": "ubuntu-3025.biology.uwo.ca",
+      "settings": {
+        "groups": "all",
+        "overwrite": false,
+        "workers": 38
+      },
+      "git": {
+        "commit": "84953da",
+        "branch": "master",
+        "dirty": true,
+        "changed_files": [
+          "config.yaml",
+          "guide_trees/04_iq_tree.py",
+          "plants_plt/brassicaceae/brassicaceae.yaml",
+          "plants_plt/fabaceae/fabaceae.yaml",
+          "plants_plt/solanaceae/solanaceae.yaml"
+        ]
+      }
+    },
+    "04_aln_analysis": {
+      "date": "2026-12-09 10:05:19",
+      "mode": "notebook",
+      "host": "ubuntu-3025.biology.uwo.ca",
+      "settings": {
+        "groups": "all",
+        "workers": 32
+      },
+      "git": {
+        "commit": "84953da",
+        "branch": "master",
+        "dirty": true,
+        "changed_files": [
+          "config.yaml",
+          "guide_trees/04_iq_tree.py",
+          "plants_plt/brassicaceae/brassicaceae.yaml",
+          "plants_plt/fabaceae/fabaceae.yaml",
+          "plants_plt/solanaceae/solanaceae.yaml"
+        ]
+      }
+    }
+  },
+  "run_name": "prank_thesis_v1",
+  "group": "plants_plt",
+  "subgroup": "solanaceae",
+  "status": "complete",
+  "date_started": "2026-12-08 18:00:03",
+  "date_finished": "2026-12-08 18:09:56",
+  "guide_trees_run_name": "thesis_v1_refined",
+  "command_template": "/opt/prank/bin/prank -d=<igr_by_pair>/gp_{gp}.fasta -t=<guide_trees>/gp_{gp}.nwk -o=<run_dir>/gp_{gp} -DNA +F -once -shortnames",
+  "excluded": [],
+  "prank": "/opt/prank/bin/prank",
+  "guide_tree_scale": 15.082,
+  "guide_tree_scale_source": "guide_trees/thesis_v1_first_pass/scale/clustalo_thesis_v1 (weighted median)",
+  "allow_unscaled": false,
+  "iqtree_run_name": "thesis_v1",
+  "mafft_run_name": "thesis_v1",
+  "cds_run_name": "thesis_v1",
+  "input_fastas": "gene_pairs/igr_by_pair",
+  "gene_pairs_file": "gene_pairs/gene_pairs_filtered.tsv",
+  "n_gene_pairs": 142,
+  "runtime_sec": 592.9,
+  "counts": {
+    "ok": 142
+  },
+  "errors": [],
+  "metrics": {
+    "date": "2026-12-09 10:05:23",
+    "core_gap_max": 0.5,
+    "homopolymer_min": 5,
+    "n_gene_pairs": 142,
+    "missing": [],
+    "files": [
+      "metrics_by_pair.tsv",
+      "metrics_by_seq.tsv"
+    ]
+  }
+}

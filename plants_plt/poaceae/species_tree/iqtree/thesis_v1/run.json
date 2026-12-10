@@ -1,0 +1,64 @@
+{
+  "launches": {
+    "04_iq_tree": {
+      "date": "2026-12-09 18:39:47",
+      "mode": "script",
+      "host": "ubuntu-3025.biology.uwo.ca",
+      "settings": {
+        "groups": [
+          "plants_plt/poaceae",
+          "plants_plt/asteraceae"
+        ],
+        "overwrite": true,
+        "workers": 28
+      },
+      "git": {
+        "commit": "84953da",
+        "branch": "master",
+        "dirty": true,
+        "changed_files": [
+          "config.yaml",
+          "guide_trees/01_cds_tree.py",
+          "guide_trees/02_cds_fasta.py",
+          "guide_trees/03_mafft.py",
+          "guide_trees/04_iq_tree.py",
+          "plants_plt/asteraceae/species_tree/cds/thesis_v1/run.json",
+          "plants_plt/brassicaceae/brassicaceae.yaml",
+          "plants_plt/fabaceae/fabaceae.yaml",
+          "plants_plt/poaceae/species_tree/cds/thesis_v1/run.json",
+          "plants_plt/solanaceae/solanaceae.yaml"
+        ]
+      }
+    }
+  },
+  "run_name": "thesis_v1",
+  "group": "plants_plt",
+  "subgroup": "poaceae",
+  "status": "running",
+  "date_started": "2026-12-09 18:39:47",
+  "date_finished": null,
+  "mafft_run_name": "thesis_v1",
+  "model": "MFP+MERGE",
+  "rcluster": 10,
+  "ufboot": 1000,
+  "alrt": 1000,
+  "partition_by_codon": false,
+  "seed": 12345,
+  "extra_args": [],
+  "cds_run_name": "thesis_v1",
+  "mafft_mode": "nt",
+  "mafft_args": [
+    "--auto",
+    "--thread",
+    "32"
+  ],
+  "mafft_version": "v7.526 (2024/Apr/26)",
+  "iqtree": "iqtree3",
+  "iqtree_path": "/opt/iqtree/bin/iqtree3",
+  "iqtree_version": "IQ-TREE version 3.1.4 for Linux x86 64-bit built Sep 10 2026",
+  "threads": 28,
+  "threads_max": 28,
+  "command": "iqtree3 -p /home/ssutto24/Desktop/sam-honours/plants_plt/poaceae/species_tree/iqtree/thesis_v1/partitions.nex -m MFP+MERGE -B 1000 --alrt 1000 -T 28 --seed 12345 --prefix /home/ssutto24/Desktop/sam-honours/plants_plt/poaceae/species_tree/iqtree/thesis_v1/iqtree -rcluster 10 -redo",
+  "n_genes": 76,
+  "n_taxa": 1273
+}

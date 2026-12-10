@@ -18,5 +18,10 @@ exclude_pairs:
 #runs:
 #  guide_trees: v2_first_pass
 
-guide_tree_scale: 1
-guide_tree_scale_source: ""
+#guide_tree_scale: 1
+#guide_tree_scale_source: ""
+
+guide_tree_scale: 11.925
+guide_tree_scale_source: guide_trees/thesis_v1_first_pass/scale/clustalo_thesis_v1 (weighted median)
+runs:
+  guide_trees: thesis_v1_refined
