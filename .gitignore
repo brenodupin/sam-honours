@@ -7,7 +7,6 @@ sandbox/
 .ruff_cache/
 __pycache__/
 .ipynb_checkpoints/
-scripts/
 
 # notebooks are tracked as paired .py scripts (jupytext.toml); the .ipynb copies stay local
 *.ipynb
